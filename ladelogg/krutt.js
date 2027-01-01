@@ -1,4 +1,4 @@
-/* Interpolering av brukerens egne kruttdata. Appen har ingen ladedata selv. */
+/* Interpolering og ekstrapolering av brukerens egne kruttdata. Appen har ingen ladedata selv. */
 window.Krutt=(()=>{
 "use strict";
 const NOKKEL="ll.krutt",FELT=["vekt","min","maks","vmin","vmaks"];
@@ -14,23 +14,26 @@ const sett=r=>skriv([...les().filter(x=>x.id!==r.id),r]);
 const aktive=()=>les().filter(r=>!r.slettet).sort((a,b)=>(a.kal+a.krutt).localeCompare(b.kal+b.krutt,"nb"));
 let valgt="",vekt="",red=null,tegnPaaNytt=()=>{};
 
-/* rett linje mellom de to nærmeste kulevektene; aldri utenfor det som er oppgitt */
+/* rett linje gjennom de to nærmeste kulevektene; utenfor dataene bare et stykke */
+const UTENFOR=20;
 function regn(rader,v){
  const a=rader.map(r=>Object.fromEntries(FELT.map(k=>[k,num(r[k])]))).filter(r=>r.vekt&&r.min&&r.maks).sort((x,y)=>x.vekt-y.vekt);
  if(!a.length)return{feil:"Ingen komplette rader."};
  const lik=a.find(r=>Math.abs(r.vekt-v)<1e-9);if(lik)return{...lik,eksakt:true};
- const i=a.findIndex(r=>r.vekt>v);
- if(i<1)return{feil:`Kulevekten er utenfor dataene (${fmt(a[0].vekt)}–${fmt(a.at(-1).vekt)} grains). Det regnes ikke ut noe.`};
- const l=a[i-1],h=a[i],t=(v-l.vekt)/(h.vekt-l.vekt),mid=k=>l[k]!=null&&h[k]!=null?l[k]+t*(h[k]-l[k]):null;
- return{vekt:v,min:mid("min"),maks:mid("maks"),vmin:mid("vmin"),vmaks:mid("vmaks"),fra:[l.vekt,h.vekt]};
+ const ute=v<a[0].vekt||v>a.at(-1).vekt,område=`${fmt(a[0].vekt)}–${fmt(a.at(-1).vekt)} grains`;
+ if(a.length<2)return{feil:"Det trengs minst to kulevekter for å regne."};
+ if(v<a[0].vekt-UTENFOR||v>a.at(-1).vekt+UTENFOR)return{feil:`Kulevekten er mer enn ${UTENFOR} grains utenfor dataene (${område}). Det regnes ikke ut noe.`};
+ const i=ute?(v<a[0].vekt?1:a.length-1):a.findIndex(r=>r.vekt>v),l=a[i-1],h=a[i],t=(v-l.vekt)/(h.vekt-l.vekt),mid=k=>l[k]!=null&&h[k]!=null?l[k]+t*(h[k]-l[k]):null;
+ const x={vekt:v,min:mid("min"),maks:mid("maks"),vmin:mid("vmin"),vmaks:mid("vmaks"),fra:[l.vekt,h.vekt],ute,område};
+ return x.min>0&&x.min<=x.maks?x:{feil:"Linjen gir ingen gyldig ladning for denne vekten."};
 }
 function svar(){
  const d=aktive().find(r=>r.id===valgt),v=num(vekt);
  if(!d||!v)return '<p class="mu">Skriv inn kulevekten i grains.</p>';
  const x=regn(d.rader,v);if(x.feil)return `<p>${esc(x.feil)}</p>`;
- return `<div class="tiles"><div class="tile"><small>Start (grs)</small><b>${fmt(x.min)}</b></div><div class="tile"><small>${x.eksakt?"Maks":"Beregnet maks"} (grs)</small><b>${fmt(x.maks)}</b></div>
+ return `${x.ute?`<p class="kvarsel" role="alert"><b>⚠ Ekstrapolert.</b> Kulevekten er utenfor dataene (${x.område}). Tallene er mer usikre enn ved interpolering, og maks er ikke en trygg øvre grense. Bekreft med ladedata for kulen før du lader.</p>`:""}<div class="tiles"><div class="tile"><small>Start (grs)</small><b>${fmt(x.min)}</b></div><div class="tile"><small>${x.eksakt?"Maks":"Beregnet maks"} (grs)</small><b>${fmt(x.maks)}</b></div>
  <div class="tile"><small>Fart ved start (m/s)</small><b>${fmt(x.vmin)}</b></div><div class="tile"><small>Fart ved maks (m/s)</small><b>${fmt(x.vmaks)}</b></div></div>
- <p class="mu">${x.eksakt?"Tallene står slik i dataene dine for denne vekten.":`Beregnet mellom ${fmt(x.fra[0])} og ${fmt(x.fra[1])} grains. Dette er ikke testede ladedata.`} Start på startladningen og øk i små trinn. Stopp ved trykktegn. Beregningen tar bare hensyn til vekt. Kobberkuler, annen form eller setedybde kan gi høyere trykk.</p>`;
+ <p class="mu">${x.eksakt?"Tallene står slik i dataene dine for denne vekten.":`Beregnet ${x.ute?"ut fra":"mellom"} ${fmt(x.fra[0])} og ${fmt(x.fra[1])} grains. Dette er ikke testede ladedata.`} Start på startladningen og øk i små trinn. Stopp ved trykktegn. Beregningen tar bare hensyn til vekt. Kobberkuler, annen form eller setedybde kan gi høyere trykk.</p>`;
 }
 const felt=(k,l,v,e="")=>`<label class="kf">${l}<input data-kf="${k}" value="${esc(v)}"${e}></label>`;
 function skjema(){
@@ -46,7 +49,7 @@ function html(){
  if(red)return skjema();
  const a=aktive();if(!a.some(r=>r.id===valgt))valgt=a[0]?.id||"";
  const d=a.find(r=>r.id===valgt);
- return `<h2>Interpoler ladning</h2>${!d?'<p class="mu">Legg inn data for et krutt, med minst to kulevekter.</p>':
+ return `<h2>Beregn ladning</h2>${!d?'<p class="mu">Legg inn data for et krutt, med minst to kulevekter.</p>':
  `<select id="kvalg" aria-label="Kruttdata">${a.map(r=>`<option value="${r.id}"${r.id===valgt?" selected":""}>${esc(r.krutt)} · ${esc(r.kal)}</option>`).join("")}</select>
  <p class="mu">${[d.lot&&"Lot "+d.lot,d.kilde].filter(Boolean).map(esc).join(" · ")}</p>
  <label class="kf">Kulevekt (grs)<input id="kvekt" inputmode="decimal" value="${esc(vekt)}"></label><div id="ksvar" aria-live="polite">${svar()}</div>
@@ -78,7 +81,7 @@ document.addEventListener("input",e=>{const t=e.target;
  if(t.id==="kvekt"){vekt=t.value;document.getElementById("ksvar").innerHTML=svar()}
  if(t.id==="kvalg"){valgt=t.value;tegnPaaNytt()}});
 
-const st=document.createElement("style");st.textContent="label.kf{display:block;margin:8px 0 0;font-size:14px;width:auto}label.kf input,label.kf select{display:block;width:100%;box-sizing:border-box;margin-top:4px;font-size:16px}.krad{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--card)}";document.head.append(st);
+const st=document.createElement("style");st.textContent=".kvarsel{border:2px solid var(--acc);border-radius:10px;padding:10px 12px;margin:10px 0}label.kf{display:block;margin:8px 0 0;font-size:14px;width:auto}label.kf input,label.kf select{display:block;width:100%;box-sizing:border-box;margin-top:4px;font-size:16px}.krad{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--card)}";document.head.append(st);
 window.Sky&&Sky.ogsaa&&Sky.ogsaa({app:"krutt",klar:()=>true,aldriSlett:true,
  hent:()=>new Map(les().map(r=>[r.id,r])),tid:r=>r.endret||0,
  bruk(ny){for(const[id,v]of ny){const r=ren(v);if(r&&r.id===id)sett(r)}if(!red)tegnPaaNytt()}});
