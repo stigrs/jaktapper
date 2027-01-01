@@ -33,6 +33,7 @@ main{display:grid;gap:10px;padding:10px;max-width:1200px;margin:auto}
 <style>
 #stage{position:relative;height:54vh;min-height:300px;background:#0d0d0f;border-radius:10px;overflow:hidden}
 #cv{display:block;width:100%;height:100%;touch-action:none}
+#stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#bbb;padding:20px;pointer-events:none}
 #empty[hidden]{display:none}
 #loupe{position:absolute;top:8px;right:8px;width:130px;height:130px;border-radius:50%;border:2px solid #fff;display:none;pointer-events:none}
@@ -135,7 +136,7 @@ const toS=p=>{const w=toW(p);return{x:w.x*view.s+view.x,y:w.y*view.s+view.y}};
 const fromS=q=>fromW({x:(q.x-view.x)/view.s,y:(q.y-view.y)/view.s});
 function bounds(){if(S.crop)return S.crop;const c=[[0,0],[base.width,0],[0,base.height],[base.width,base.height]].map(([x,y])=>toW({x,y})),X=c.map(p=>p.x),Y=c.map(p=>p.y);return{x:Math.min(...X),y:Math.min(...Y),w:Math.max(...X)-Math.min(...X),h:Math.max(...Y)-Math.min(...Y)}}
 function fit(){if(!src)return;const b=bounds(),W=cv.clientWidth,H=cv.clientHeight,s=Math.min(W/b.w,H/b.h);view={s,x:W/2-(b.x+b.w/2)*s,y:H/2-(b.y+b.h/2)*s};draw()}
-function process(){if(!src)return;const g=base.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,base.width,base.height);
+function process(){if(!src)return;const g=base.getContext('2d');g.drawImage(src,0,0,base.width,base.height);
 const b=+$('bri').value,k=1+$('con').value/100;$('briv').textContent=b;$('conv').textContent=$('con').value;
 if(b||k!==1||S.gray){const d=g.getImageData(0,0,base.width,base.height),a=d.data,L=new Uint8ClampedArray(256);for(let i=0;i<256;i++)L[i]=(i-128)*k+128+b;
 for(let i=0;i<a.length;i+=4){let r=a[i],gg=a[i+1],bb=a[i+2];if(S.gray)r=gg=bb=.3*r+.59*gg+.11*bb|0;a[i]=L[r];a[i+1]=L[gg];a[i+2]=L[bb]}g.putImageData(d,0,0)}draw()}
@@ -182,11 +183,13 @@ setImage(c);S.A={x:150,y:600};S.B={x:1050,y:600};$('len').value='9';S.aim={x:600
 function setMode(m){mode=m;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.m===m);for(const p of document.querySelectorAll('.panel'))p.classList.toggle('on',p.id==='p-'+m);if(m==='line'||m==='crop')$('stage').scrollIntoView({block:'start'});if(m==='line'||m==='crop')$('tabs').children[0].setAttribute('aria-pressed',true);draw()}
 $('tabs').onclick=e=>{const m=e.target.dataset.m;if(m)setMode(m)};
 /* berøring og mus */
+let frame=0,lupe=null;
+const later=q=>{if(q)lupe=q;frame||=requestAnimationFrame(()=>{frame=0;draw();if(lupe&&drag)loupe(lupe);lupe=null})};
 const pts=new Map;let pinch=null,start=null;
 const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 const near=(p,q)=>{if(!p)return false;const s=toS(p);return Math.hypot(s.x-q.x,s.y-q.y)<28};
 function zoom(q,f){const s=Math.min(40,Math.max(.03,view.s*f));f=s/view.s;view={s,x:q.x-(q.x-view.x)*f,y:q.y-(q.y-view.y)*f}}
-cv.onpointerdown=e=>{if(!src)return;cv.setPointerCapture(e.pointerId);const q=pos(e);pts.set(e.pointerId,q);if(pts.size>1){drag=null;start=null;$('loupe').style.display='none';return}
+cv.onpointerdown=e=>{if(!src)return;if(e.isPrimary){pts.clear();drag=start=null}cv.setPointerCapture(e.pointerId);const q=pos(e);pts.set(e.pointerId,q);if(pts.size>1){drag=null;start=null;$('loupe').style.display='none';return}
 start={q,moved:false};drag=null;let p=null;
 if(mode==='scale')p=near(S.A,q)?S.A:near(S.B,q)?S.B:null;
 if(mode==='line')p=S.L.slice(0,$('two').checked?4:2).find(h=>near(h,q))||null;
@@ -195,12 +198,13 @@ if(mode==='aim'){if(S.ring)p=S.ring.find(h=>near(h,q))||null;else if(near(S.aim,
 if(mode==='hit'){let best=28;S.hits.forEach((h,i)=>{const s=toS(h),d=Math.hypot(s.x-q.x,s.y-q.y);if(d<best){best=d;p=h;sel=i}})}
 if(p){const s=toS(p);drag={p,dx:s.x-q.x,dy:s.y-q.y};draw();loupe(s)}};
 cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;const q=pos(e),old=pts.get(e.pointerId);
-if(pts.size===2){const o=[...pts.values()];pts.set(e.pointerId,q);const n=[...pts.values()],mid=a=>({x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}),len=a=>Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;const m0=mid(o),m1=mid(n);view.x+=m1.x-m0.x;view.y+=m1.y-m0.y;zoom(m1,len(n)/len(o));draw();return}
+if(pts.size===2){const o=[...pts.values()];pts.set(e.pointerId,q);const n=[...pts.values()],mid=a=>({x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}),len=a=>Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;const m0=mid(o),m1=mid(n);view.x+=m1.x-m0.x;view.y+=m1.y-m0.y;zoom(m1,len(n)/len(o));later();return}
 pts.set(e.pointerId,q);if(!start)return;if(Math.hypot(q.x-start.q.x,q.y-start.q.y)>6)start.moved=true;
 if(drag&&drag.o){const dx=(q.x-view.x)/view.s-drag.wx,dy=(q.y-view.y)/view.s-drag.wy,o=drag.o,c=drag.box,m=40/view.s;let l=o.x,t=o.y,r=o.x+o.w,u=o.y+o.h;
-if(c===null){l+=dx;r+=dx;t+=dy;u+=dy}else{if(c===0||c===3)l=Math.min(l+dx,r-m);else r=Math.max(r+dx,l+m);if(c<2)t=Math.min(t+dy,u-m);else u=Math.max(u+dy,t+m)}S.box={x:l,y:t,w:r-l,h:u-t};draw()}
-else if(drag){const s={x:q.x+drag.dx,y:q.y+drag.dy};Object.assign(drag.p,fromS(s));if(S.ring&&S.ring.includes(drag.p))ringAim();draw();loupe(s)}
-else if(start.moved){view.x+=q.x-old.x;view.y+=q.y-old.y;draw()}};
+if(c===null){l+=dx;r+=dx;t+=dy;u+=dy}else{if(c===0||c===3)l=Math.min(l+dx,r-m);else r=Math.max(r+dx,l+m);if(c<2)t=Math.min(t+dy,u-m);else u=Math.max(u+dy,t+m)}S.box={x:l,y:t,w:r-l,h:u-t};later()}
+else if(drag){const s={x:q.x+drag.dx,y:q.y+drag.dy};Object.assign(drag.p,fromS(s));if(S.ring&&S.ring.includes(drag.p))ringAim();later(s)}
+else if(start.moved){view.x+=q.x-old.x;view.y+=q.y-old.y;later()}};
+cv.onlostpointercapture=e=>{if(pts.delete(e.pointerId)){drag=start=null;$('loupe').style.display='none'}};
 cv.onpointerup=cv.onpointercancel=e=>{if(!pts.delete(e.pointerId))return;$('loupe').style.display='none';
 if(e.type==='pointerup'&&start&&!start.moved&&!drag&&!pts.size){const p=fromS(start.q);if(mode==='aim'){if(!S.ring)S.aim=p;else if(S.ring.length<3){S.ring.push(p);ringAim()}}if(mode==='hit'){S.hits.push(p);sel=S.hits.length-1}draw()}start=null;drag=null};
 cv.addEventListener('wheel',e=>{if(!src)return;e.preventDefault();zoom(pos(e),Math.exp(-e.deltaY*.0015));draw()},{passive:false});
