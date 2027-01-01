@@ -154,5 +154,9 @@ function start(adapter){
  addEventListener("online",synk);document.addEventListener("visibilitychange",()=>{if(!document.hidden)synk()});
  synk();
 }
-return{start,synk,endret,tegn,ogsaa:x=>ekstra.push(x)};
+/* leser en annen apps samling fra skyen uten å endre noe. cache: {id:{h,v}}. null når man ikke er logget inn */
+async function hentSamling(app,cache={}){const k=konto();if(!k)return null;const t=await token(k),x={app},ut={};
+ for(const[id,r]of await liste(t,k,x))if(!r.s)ut[id]=cache[id]&&cache[id].h===r.h?cache[id]:{h:r.h,v:await hentVerdi(t,k,id,r,x)};
+ return ut}
+return{start,synk,endret,tegn,hentSamling,ogsaa:x=>ekstra.push(x)};
 })();

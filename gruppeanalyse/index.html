@@ -88,10 +88,13 @@ h2{font-size:16px;margin:0 0 8px}#hstat{color:var(--mut);margin:0}#hstat:empty{d
 #hist details{border-top:1px solid var(--line);padding:8px 0}#hist summary{cursor:pointer}#hist summary small{display:block;color:var(--mut)}#hist img{display:block;max-width:100%;border-radius:8px;margin:8px 0}#hist p{margin:6px 0}
 </style>
 <div class="card f">
+<label for="ladning">Fra Ladelogg</label><select id="ladning" style="grid-column:1/-1"></select>
+<button id="hentl" style="grid-column:1/-1">Hent ladninger</button><p id="lstat" role="status" style="grid-column:1/-1;margin:0;color:var(--mut)"></p>
 <label for="name">Ammunisjon</label><input id="name" placeholder="6,5x55 120 gr">
 <label for="dist">Avstand (m)</label><input id="dist" inputmode="decimal" value="100">
 <label for="cal">Kulediameter (mm)</label><input id="cal" inputmode="decimal" value="6,5">
 <label for="click">Klikk (cm/100 m)</label><input id="click" inputmode="decimal" value="1">
+<label for="info">Om ladningen</label><textarea id="info" rows="8" style="grid-column:1/-1"></textarea>
 </div>
 <div class="card"><dl id="stats"></dl><p id="corr"></p></div>
 <div class="card tw"><table><thead><tr><th>#</th><th>Avstand (cm)</th><th>Side (cm)</th><th>Høyde (cm)</th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -118,6 +121,8 @@ header,main,#saved{max-width:520px}header{padding:16px 16px 0}main{padding:12px 
 @media(min-width:860px){header,main{max-width:1200px}}
 h1{font-size:22px}.card,.panel,#stage{border-radius:10px}.card,.panel{border:1px solid var(--line);padding:14px}
 button,.btn,input,select{min-height:44px}label.btn{display:inline-flex;align-items:center;justify-content:center}input:not([type=range]):not([type=checkbox]){background:var(--bg);border-radius:6px}
+/* under 16px zoomer iPhone inn på feltet, og bunnfanene havner utenfor skjermen */
+input,select,textarea{font-size:16px}.f select,.f textarea{width:100%;min-width:0}textarea{font-family:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 6px}
 input[type=range]{accent-color:var(--acc)}input[type=checkbox]{accent-color:var(--acc)}
 </style>
 <script src="../felles/sky.js"></script>
@@ -237,13 +242,13 @@ Object.assign(S,{rot:0,q:0,flip:false,crop:null,L:null,hits:S.hits.map(mv),ring:
 $('undo').onclick=()=>{if(!before)return;src=before.src;base.width=before.bw;base.height=before.bh;Object.assign(S,before.S,{L:null});$('rot').value=S.rot;before=null;$('undo').hidden=true;setMode('img');process();fit()};
 $('crop').onclick=()=>{if(!src)return;const old=S.crop;S.crop=null;fit();const b=bounds();S.box=old||{x:b.x+b.w*.1,y:b.y+b.h*.1,w:b.w*.8,h:b.h*.8};S.crop=old;const s=view.s*.92,W=cv.clientWidth,H=cv.clientHeight;view={s,x:W/2-(b.x+b.w/2)*s,y:H/2-(b.y+b.h/2)*s};setMode('crop')};
 $('docrop').onclick=()=>{S.crop={...S.box};setMode('img');fit();$('msg').textContent='Bildet er beskåret.'};
-const F=['name','dist','cal','click'];
+const F=['name','dist','cal','click','info'];
 const keep=()=>Object.fromEntries(F.map(i=>[i,$(i).value]));
 const load=d=>{for(const i of F)if(d&&typeof d[i]==='string')$(i).value=d[i];draw()};
 for(const i of[...F,'len'])$(i).addEventListener('input',()=>{draw();try{localStorage.setItem('ga',JSON.stringify(keep()))}catch(e){}});
 try{load(JSON.parse(localStorage.getItem('ga')))}catch(e){}
-function exportCanvas(){const W=cv.clientWidth,H=cv.clientHeight,r=analyse(),rows=r&&r.n?lines(r):[],c=document.createElement('canvas'),top=34,bot=rows.length*22+16;c.width=W*2;c.height=(H+top+bot)*2;const g=c.getContext('2d');
-const t=document.createElement('canvas');t.width=W*2;t.height=H*2;scene(t.getContext('2d'),W,H,2,false);g.scale(2,2);g.fillStyle='#eef0ea';g.fillRect(0,0,W,H+top+bot);g.drawImage(t,0,top,W,H);g.fillStyle='#1b2119';g.font='bold 16px system-ui';g.fillText($('name').value||'Gruppeanalyse',10,23,W-20);g.font='14px system-ui';rows.forEach(([a,b],i)=>g.fillText(a+': '+b,10,H+top+26+i*22,W-20));return c}
+function exportCanvas(){const W=cv.clientWidth,H=cv.clientHeight,r=analyse(),rows=r&&r.n?[...lines(r),...$('info').value.split('\n').filter(x=>x.trim()).map(x=>{const i=x.indexOf(': ');return i<0?['',x]:[x.slice(0,i),x.slice(i+2)]})]:[],c=document.createElement('canvas'),top=34,bot=rows.length*22+16;c.width=W*2;c.height=(H+top+bot)*2;const g=c.getContext('2d');
+const t=document.createElement('canvas');t.width=W*2;t.height=H*2;scene(t.getContext('2d'),W,H,2,false);g.scale(2,2);g.fillStyle='#eef0ea';g.fillRect(0,0,W,H+top+bot);g.drawImage(t,0,top,W,H);g.fillStyle='#1b2119';g.font='bold 16px system-ui';g.fillText($('name').value||'Gruppeanalyse',10,23,W-20);g.font='14px system-ui';rows.forEach(([a,b],i)=>g.fillText(a?a+': '+b:b,10,H+top+26+i*22,W-20));return c}
 $('save').hidden=false;
 $('save').onclick=()=>{if(!src)return;exportCanvas().toBlob(async b=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gruppeanalyse.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);$('msg').textContent=''}catch(e){$('msg').textContent='Bildet ble ikke lagret.'}},'image/png')};
 /* lagrede resultater: private for den som er innlogget */
@@ -254,6 +259,7 @@ function history(docs){const h=$('hist'),open=new Set([...h.querySelectorAll('de
 for(const doc of docs){const r=doc.data(),d=el('details');d.dataset.id=doc.id;d.open=open.has(doc.id);const sum=el('summary',r.name||'Uten navn');
 sum.append(el('small',`${new Date(r.t).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})} · ${r.dist} m · ${r.n} skudd · samling ${fmt(r.g)} cm (${fmt(r.moa)} MOA)`));d.append(sum);
 if(r.img){const i=el('img');i.alt='Analysebilde';i.loading='lazy';i.src=r.img;d.append(i)}
+if(typeof r.info==='string'&&r.info){const p=el('p',r.info);p.style.whiteSpace='pre-line';d.append(p)}
 d.append(el('p',`Bredde/høyde ${fmt(r.w)}/${fmt(r.h)} cm · middelradius ${fmt(r.mr)} cm`),el('p',`Høydeavvik ${fmt(r.my)} cm · sideavvik ${fmt(r.mx)} cm`));
 const del=el('button','Slett');let armed=false;del.onclick=async()=>{if(!armed){armed=true;del.textContent='Trykk igjen for å slette';setTimeout(()=>{armed=false;del.textContent='Slett'},4000);return}
 try{await col.doc(doc.id).delete();if(r.img&&store_)await store_.delete(r.img).catch(()=>{})}catch(e){hs('Kunne ikke slette.')}};d.append(del);h.append(d)}}
@@ -280,12 +286,13 @@ try{const d=JSON.parse(await f.text());if(d.app!=='gruppeanalyse'||!Array.isArra
 for(const r of add)await tx('readwrite',o=>o.put(r));await refresh();Sky.endret();bs(`Gjenopprettet ${add.length} resultat(er). ${ok.length-add.length} fantes fra før.`+(d.results.length>ok.length?' Noen kunne ikke leses.':''))}catch(err){bs('Filen er ikke en gyldig sikkerhetskopi fra Gruppeanalyse.')}};
 $('store').onclick=async()=>{const r=analyse(),say=t=>$('msg').textContent=t;if(!r||!r.n){say('Fullfør analysen (skala, sikte og treff) før du lagrer.');return}if(!col){say('Lagring er ikke tilgjengelig akkurat nå.');return}
 const b=$('store');b.disabled=true;say('Lagrer …');
-const rec={t:Date.now(),name:$('name').value,dist:num('dist'),n:r.n,g:r.g,moa:moa(r.g),w:r.w,h:r.h,mr:r.mr,mx:r.mx,my:r.my,shots:r.P.map(p=>({x:p.x,y:p.y})),img:null};
+const rec={t:Date.now(),name:$('name').value,info:$('info').value.trim(),dist:num('dist'),n:r.n,g:r.g,moa:moa(r.g),w:r.w,h:r.h,mr:r.mr,mx:r.mx,my:r.my,shots:r.P.map(p=>({x:p.x,y:p.y})),img:null};
 let noimg=false;try{if(!store_)throw 0;const old=view,m=mode;mode='img';fit();const c=exportCanvas();view=old;mode=m;draw();const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.85));rec.img=(await store_.upload(blob)).id}catch(e){noimg=true}
 try{await col.doc('r'+rec.t).set(rec);say(noimg?'Resultatet er lagret, men uten bilde.':'Resultatet er lagret.')}catch(e){say('Kunne ikke lagre. Prøv igjen.')}b.disabled=false};
 $('nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;const old=v==='saved';document.querySelector('main').hidden=old;$('saved').hidden=!old;for(const x of document.querySelectorAll('.ny'))x.hidden=old;for(const b of $('nav').children)b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0);if(!old)draw()};
 new ResizeObserver(()=>draw()).observe($('stage'));
 </script>
+<script src="ladning.js"></script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>
