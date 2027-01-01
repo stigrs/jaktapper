@@ -232,6 +232,22 @@ def test_ammunisjonsliste(v):
     assert sum(int(p["skudd"]) for p in l) == 28
 
 
+def test_22_og_hagle_er_alltid_fabrikk(v):
+    g = v.enhet()
+    v.aapne(g, "skytelogg")
+    g.evaluate("Vapen.leggTil({id:'r22',navn:'Salong',cal:'.22 LR'})")
+    v.aapne(g, "skytelogg")
+    g.click("[data-a=ny]")
+    g.fill("[name=skudd]", "50")
+    g.select_option("[name=akt]", "Trening")
+    g.select_option("[name=ammo]", "*")
+    assert g.locator("[name=lad]").count() == 0
+    g.fill("[name=ammony]", "Testpatron")
+    g.click("#f .btn.pri")
+    a = [p for p in g.evaluate("JSON.parse(localStorage.getItem('stS'))") if p["type"] == "ammo"]
+    assert a[0]["lad"] == "fabrikk", a
+
+
 if __name__ == "__main__":
     server, url = start_server()
     brutt = 0

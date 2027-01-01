@@ -61,10 +61,13 @@ const valg=v=>vapenliste().map(w=>`<option value="${esc(w.id)}"${w.id===v?" sele
 const velger=()=>`<label>Våpen<select id="vv">${valg(vid)}</select></label>`;
 const ingenVapen=`<p class="mu">Ingen våpen ennå. Legg inn et våpen her eller hent en fil under Innstillinger.</p><button class="btn pri" data-a="nyttv">＋ Nytt våpen</button>`;
 
+/* .22 LR og hagle lades ikke hjemme: ammunisjonen er alltid fabrikk */
+const bareFabrikk=v=>{const w=Vapen.finn(v);return !!w&&!Vapen.kanLades(w)};
 /* ammunisjonen til et våpen: det som er registrert som type, og navn brukt på skytinger */
 function ammoliste(v){const m=new Map,hent=n=>m.get(n)||m.set(n,{navn:n,bruk:"",lad:"",skudd:0,type:null}).get(n);
  for(const p of mine("ammo",v))if(p.ammo){const a=hent(p.ammo);a.bruk=p.bruk;a.lad=p.lad;a.type=p.id}
  for(const p of mine("okt",v))if(p.ammo)hent(p.ammo).skudd+=+p.skudd;
+ if(bareFabrikk(v))for(const a of m.values())a.lad="fabrikk";
  return [...m.values()].sort((a,b)=>a.navn.localeCompare(b.navn,"nb"))}
 const ammoTekst=a=>Object.keys(AMMOFELT).map(k=>AMMOFELT[k][a[k]]).filter(Boolean).join(", ");
 const ammoId=(v,n)=>{let h=2166136261,i=0;const t=v+"|"+n;for(;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return "ammo-"+(h>>>0).toString(36)+"-"+t.length};
@@ -73,11 +76,11 @@ function lagreAmmo(v,navn,bruk,lad){const p=rens({id:ammoId(v,navn),type:"ammo",
 const typevalg=(k,valgt,ekstra)=>`<select ${ekstra} aria-label="${k==="bruk"?"Jakt eller match":"Hjemmeladet eller fabrikk"}"><option value="">${k==="bruk"?"Jakt eller match?":"Hjemmeladet eller fabrikk?"}</option>${Object.entries(AMMOFELT[k]).map(([v,t])=>`<option value="${v}"${v===valgt?" selected":""}>${t}</option>`).join("")}</select>`;
 function ammovalg(p){const a=ammoliste(p.vapen);if(p.ammo&&p.ammo!=="*"&&!a.some(x=>x.navn===p.ammo))a.push({navn:p.ammo});
  return `<label>Ammunisjon<select name="ammo"><option value="">Velg ammunisjon</option>${a.map(x=>`<option value="${esc(x.navn)}"${x.navn===p.ammo?" selected":""}>${esc(x.navn)}${ammoTekst(x)?" ("+ammoTekst(x).toLowerCase()+")":""}</option>`).join("")}<option value="*"${p.ammo==="*"?" selected":""}>Ny ammunisjon …</option></select></label>
- <div id="nyammo"${p.ammo==="*"?"":" hidden"}><label>Navn på ammunisjonen<input name="ammony" value="${esc(p.ammony)}" autocomplete="off"></label>${typevalg("bruk",p.bruk,'name="bruk"')}${typevalg("lad",p.lad,'name="lad"')}</div>`}
+ <div id="nyammo"${p.ammo==="*"?"":" hidden"}><label>Navn på ammunisjonen<input name="ammony" value="${esc(p.ammony)}" autocomplete="off"></label>${typevalg("bruk",p.bruk,'name="bruk"')}${bareFabrikk(p.vapen)?"":typevalg("lad",p.lad,'name="lad"')}</div>`}
 const sisteAkt=v=>mine("okt",v)[0]?.akt||"";
 function ammodel(w){const a=ammoliste(w.id);if(!a.length)return"";const uten=a.filter(x=>!x.bruk||!x.lad).length,k="am"+w.id,
  sumBruk=Object.entries(AMMOFELT.bruk).map(([v,t])=>[t,a.filter(x=>x.bruk===v).reduce((n,x)=>n+x.skudd,0)]).filter(x=>x[1]).map(x=>x.join(" "));
- return `<details data-gr="${esc(k)}"${apne.has(k)?" open":""}><summary><span>Ammunisjon (${a.length})</span><span>${uten?uten+" uten type":sumBruk.join(" · ")}</span></summary>${a.map(x=>`<div class="ammo" data-v="${esc(w.id)}" data-n="${esc(x.navn)}"><div class="topp"><b>${esc(x.navn)}</b><span class="mu">${x.skudd} skudd</span></div>${typevalg("bruk",x.bruk,'data-am="bruk"')}${typevalg("lad",x.lad,'data-am="lad"')}${!x.skudd&&x.type?`<button class="btn" data-a="slettam" data-id="${x.type}">Fjern fra lista</button>`:""}</div>`).join("")}</details>`}
+ return `<details data-gr="${esc(k)}"${apne.has(k)?" open":""}><summary><span>Ammunisjon (${a.length})</span><span>${uten?uten+" uten type":sumBruk.join(" · ")}</span></summary>${a.map(x=>`<div class="ammo" data-v="${esc(w.id)}" data-n="${esc(x.navn)}"><div class="topp"><b>${esc(x.navn)}</b><span class="mu">${x.skudd} skudd</span></div>${typevalg("bruk",x.bruk,'data-am="bruk"')}${bareFabrikk(w.id)?'<div class="mu">Fabrikk</div>':typevalg("lad",x.lad,'data-am="lad"')}${!x.skudd&&x.type?`<button class="btn" data-a="slettam" data-id="${x.type}">Fjern fra lista</button>`:""}</div>`).join("")}</details>`}
 
 const AKT=["Trening","Ammotest","Skyteprøve","DFS JEG","Jaktfelt","Instruksjon","Jakt"];
 /* faste valg, pluss det som er brukt på våpenet fra før */
@@ -158,7 +161,7 @@ document.addEventListener("submit",ev=>{if(ev.target.id!=="f")return;ev.preventD
  const nyam=x.type==="okt"&&x.ammo==="*";if(nyam){x.ammo=x.ammony;if(!x.ammo)return alert("Skriv navnet på ammunisjonen.")}
  x.endret=Date.now();const p=rens(x);if(!p||!ekteDato(p.dato))return alert("Sjekk datoen.");
  if(!endre(l=>[...l.filter(o=>o.id!==p.id),p]))return;
- if(nyam){const har=ammoliste(p.vapen).find(a=>a.navn===p.ammo);lagreAmmo(p.vapen,p.ammo,x.bruk||har?.bruk,x.lad||har?.lad)}
+ if(nyam){const har=ammoliste(p.vapen).find(a=>a.navn===p.ammo);lagreAmmo(p.vapen,p.ammo,x.bruk||har?.bruk,bareFabrikk(p.vapen)?"fabrikk":x.lad||har?.lad)}
  vid=p.vapen;if(p.type==="okt"){apne.add(p.vapen+p.dato.slice(0,4));apne.add(p.vapen+p.dato.slice(0,7))}lukk()});
 addEventListener("beforeunload",e=>{if(endretSkjema)e.preventDefault()});
 
