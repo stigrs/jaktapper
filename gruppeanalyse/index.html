@@ -68,7 +68,9 @@ main{display:grid;gap:10px;padding:10px;max-width:1200px;margin:auto}
 <p>Dra punkt A og B til to steder med kjent avstand, for eksempel ytterkantene av en ring. Skriv inn avstanden.</p>
 <div class="row"><label for="len">Avstand A–B (cm)</label><input id="len" inputmode="decimal" style="width:90px" value="12"></div>
 </div>
-<div class="panel" id="p-aim"><p>Trykk der du siktet, eller dra det røde krysset.</p></div>
+<div class="panel" id="p-aim"><p id="aimtxt"></p>
+<div class="row"><button class="pri" id="ring">Finn midten fra en ring</button></div>
+<div class="row" style="margin-top:8px"><button data-aim="-1,0" aria-label="Flytt siktet til venstre">←</button><button data-aim="0,-1" aria-label="Flytt siktet opp">↑</button><button data-aim="0,1" aria-label="Flytt siktet ned">↓</button><button data-aim="1,0" aria-label="Flytt siktet til høyre">→</button></div></div>
 <div class="panel" id="p-hit">
 <p>Trykk på hvert kulehull. Dra for å finjustere (forstørrelsen hjelper).</p>
 <div class="row"><button data-n="-1,0">←</button><button data-n="0,-1">↑</button><button data-n="0,1">↓</button><button data-n="1,0">→</button><button id="del">Slett valgt</button><button id="clear">Slett alle</button></div>
@@ -122,7 +124,7 @@ input[type=range]{accent-color:var(--acc)}input[type=checkbox]{accent-color:var(
 const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');
 let src=null,base=document.createElement('canvas'),mode='img',view={s:1,x:0,y:0},sel=-1,drag=null;
 let before=null;
-const S={rot:0,q:0,flip:false,gray:false,crop:null,L:null,box:null,A:null,B:null,aim:null,hits:[]};
+const S={rot:0,q:0,flip:false,gray:false,crop:null,L:null,box:null,A:null,B:null,aim:null,ring:null,hits:[]};
 const num=i=>{const v=parseFloat($(i).value.replace(',','.'));return v>0?v:0};
 const fmt=(v,d=2)=>v.toFixed(d).replace('.',',');
 const ang=()=>(S.q*90+S.rot)*Math.PI/180;
@@ -150,6 +152,14 @@ for(const[a,b]of lines(r)){const t=document.createElement('dt'),d=document.creat
 r.P.forEach((p,i)=>{const tr=tb.insertRow();if(i===sel)tr.className='sel';for(const v of[i+1,fmt(p.r,3),fmt(p.x,3),fmt(p.y,3)])tr.insertCell().textContent=v;tr.onclick=()=>{sel=i;draw()}});
 const cl=num('click')*num('dist')/100;if(cl){const e=Math.round(Math.abs(r.my)/cl),s=Math.round(Math.abs(r.mx)/cl);c.textContent=`Korreksjon: ${e} klikk ${r.my>0?'ned':'opp'}, ${s} klikk ${r.mx>0?'venstre':'høyre'}`}}
 function mark(g,p,col,label,r,on){g.lineWidth=on?3:2;g.strokeStyle=col;g.beginPath();g.arc(p.x,p.y,r,0,7);g.moveTo(p.x-6,p.y);g.lineTo(p.x+6,p.y);g.moveTo(p.x,p.y-6);g.lineTo(p.x,p.y+6);g.stroke();if(label){g.font='bold 13px system-ui';g.fillStyle=col;g.fillText(label,p.x+r+3,p.y-r)}}
+/* siktekryss med åpen midte, så blinken synes under */
+function cross(g,p){const linjer=()=>{g.beginPath();for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(p.x+x*4,p.y+y*4);g.lineTo(p.x+x*34,p.y+y*34)}g.stroke()};
+g.strokeStyle='#000';g.lineWidth=3;linjer();g.strokeStyle='#ff3b45';g.lineWidth=1.5;linjer();g.fillStyle='#ff3b45';g.fillRect(p.x-1,p.y-1,2,2)}
+/* midten av sirkelen gjennom tre punkter */
+function circle(P){const[a,b,c]=P.map(toW),d=2*(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y));if(Math.abs(d)<1)return null;
+const q=p=>p.x*p.x+p.y*p.y,x=(q(a)*(b.y-c.y)+q(b)*(c.y-a.y)+q(c)*(a.y-b.y))/d,y=(q(a)*(c.x-b.x)+q(b)*(a.x-c.x)+q(c)*(b.x-a.x))/d;return{x,y,r:Math.hypot(a.x-x,a.y-y)}}
+function ringAim(){if(!S.ring||S.ring.length<3)return;const c=circle(S.ring);if(c){S.aim=fromW(c);$('msg').textContent=''}else $('msg').textContent='Punktene ligger på en rett linje. Spre dem rundt ringen.'}
+function aimText(){const n=S.ring?S.ring.length:-1;$('aimtxt').textContent=n<0?'Trykk der du siktet, eller dra krysset. Finjuster med pilene.':n<3?`Trykk på ytterkanten av en ring, godt spredt: punkt ${n+1} av 3.`:'Sjekk at den grønne sirkelen følger ringen. Dra i punktene for å justere.';$('ring').textContent=n<0?'Finn midten fra en ring':n<3?'Avbryt':'Ferdig'}
 /* tegner scenen med gitt visning; brukes til skjerm og eksport */
 function scene(g,W,H,dpr,editing){g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0d0d0f';g.fillRect(0,0,W,H);if(!src)return;
 g.save();g.translate(view.x,view.y);g.scale(view.s,view.s);if(S.crop&&!(editing&&mode==='crop')){const c=S.crop;g.beginPath();g.rect(c.x,c.y,c.w,c.h);g.clip()}g.rotate(ang());if(S.flip)g.scale(-1,1);g.drawImage(base,-base.width/2,-base.height/2);g.restore();
@@ -158,12 +168,13 @@ if(editing&&mode==='line'&&S.L){const q=S.L.map(toS);[[0,'#ff8a47','V'],[2,'#3cf
 if(editing&&mode==='crop'&&S.box){const b=S.box,x=b.x*view.s+view.x,y=b.y*view.s+view.y,w=b.w*view.s,h=b.h*view.s;g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.rect(0,0,W,H);g.rect(x,y,w,h);g.fill('evenodd');g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(x,y,w,h);g.fillStyle='#fff';for(const[cx_,cy_]of[[x,y],[x+w,y],[x+w,y+h],[x,y+h]])g.fillRect(cx_-9,cy_-9,18,18);return}
 const r=analyse(),br=r?num('cal')/20/r.k*view.s:0;
 S.hits.forEach((h,i)=>mark(g,toS(h),i===sel&&editing?'#ffe14d':'#ff8a47',String(i+1),br||9,i===sel));
-if(S.aim)mark(g,toS(S.aim),'#ff3b45','',16);
+if(editing&&mode==='aim'&&S.ring){if(S.ring.length===3){const c=circle(S.ring);if(c){g.strokeStyle='#3e6';g.lineWidth=1.5;g.beginPath();g.arc(c.x*view.s+view.x,c.y*view.s+view.y,c.r*view.s,0,7);g.stroke()}}S.ring.forEach((p,i)=>mark(g,toS(p),'#3e6',String(i+1),8))}
+if(S.aim)cross(g,toS(S.aim));
 if(r&&r.n){const o=toW(S.aim),c={x:(o.x+r.mx/r.k)*view.s+view.x,y:(o.y-r.my/r.k)*view.s+view.y};g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(c.x,c.y,9,0,7);g.moveTo(c.x-4,c.y-4);g.lineTo(c.x+4,c.y+4);g.moveTo(c.x+4,c.y-4);g.lineTo(c.x-4,c.y+4);g.stroke()}}
-function draw(){const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;const d=devicePixelRatio||1;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}scene(cx,W,H,d,true);$('rotv').textContent=fmt(S.rot,1)+'°';results()}
+function draw(){const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;const d=devicePixelRatio||1;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}scene(cx,W,H,d,true);$('rotv').textContent=fmt(S.rot,1)+'°';aimText();results()}
 function loupe(q){const l=$('loupe'),g=l.getContext('2d'),d=devicePixelRatio||1;l.style.display='block';l.style.left=q.x>cv.clientWidth/2?'8px':'auto';l.style.right=q.x>cv.clientWidth/2?'auto':'8px';g.fillStyle='#000';g.fillRect(0,0,260,260);g.drawImage(cv,(q.x-22)*d,(q.y-22)*d,44*d,44*d,0,0,260,260)}
 function setImage(img){src=img;before=null;$('undo').hidden=true;const f=Math.min(1,2400/Math.max(img.width,img.height));base.width=Math.round(img.width*f);base.height=Math.round(img.height*f);
-const W=base.width,H=base.height;Object.assign(S,{rot:0,q:0,flip:false,gray:false,crop:null,L:null,box:null,A:{x:W*.3,y:H*.5},B:{x:W*.7,y:H*.5},aim:null,hits:[]});sel=-1;$('rot').value=$('bri').value=$('con').value=0;$('len').value='12';$('empty').hidden=true;process();fit()}
+const W=base.width,H=base.height;Object.assign(S,{rot:0,q:0,flip:false,gray:false,crop:null,L:null,box:null,A:{x:W*.3,y:H*.5},B:{x:W*.7,y:H*.5},aim:null,ring:null,hits:[]});sel=-1;$('rot').value=$('bri').value=$('con').value=0;$('len').value='12';$('empty').hidden=true;process();fit()}
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),i=new Image;i.onload=()=>{setImage(i);URL.revokeObjectURL(u);$('msg').textContent=''};i.onerror=()=>$('msg').textContent='Kunne ikke lese bildet. Prøv JPEG eller PNG.';i.src=u;e.target.value=''};
 $('demo').onclick=()=>{const c=document.createElement('canvas');c.width=c.height=1200;const g=c.getContext('2d');g.fillStyle='#231811';g.fillRect(0,0,1200,1200);g.strokeStyle=g.fillStyle='#fff';g.lineWidth=5;for(const r of[150,300,450,590]){g.beginPath();g.arc(600,600,r,0,7);g.stroke()}g.font='bold 100px system-ui';g.textAlign='center';for(const[x,y]of[[600,120],[600,1155],[80,635],[1120,635]])g.fillText('9',x,y);
 const P=[[1.299,-2.103],[1.886,-2.577]].map(([x,y])=>({x:600+x*100,y:600-y*100}));g.fillStyle='#d9c9b0';for(const p of P){g.beginPath();g.arc(p.x,p.y,32.5,0,7);g.fill()}
@@ -180,7 +191,7 @@ start={q,moved:false};drag=null;let p=null;
 if(mode==='scale')p=near(S.A,q)?S.A:near(S.B,q)?S.B:null;
 if(mode==='line')p=S.L.slice(0,$('two').checked?4:2).find(h=>near(h,q))||null;
 if(mode==='crop'&&S.box){const b=S.box,wx=(q.x-view.x)/view.s,wy=(q.y-view.y)/view.s,t=30/view.s;let c=null;for(const[i,x,y]of[[0,b.x,b.y],[1,b.x+b.w,b.y],[2,b.x+b.w,b.y+b.h],[3,b.x,b.y+b.h]])if(Math.hypot(wx-x,wy-y)<t){c=i;break}if(c!==null||(wx>b.x&&wx<b.x+b.w&&wy>b.y&&wy<b.y+b.h))drag={box:c,wx,wy,o:{...b}}}
-if(mode==='aim'&&near(S.aim,q))p=S.aim;
+if(mode==='aim'){if(S.ring)p=S.ring.find(h=>near(h,q))||null;else if(near(S.aim,q))p=S.aim}
 if(mode==='hit'){let best=28;S.hits.forEach((h,i)=>{const s=toS(h),d=Math.hypot(s.x-q.x,s.y-q.y);if(d<best){best=d;p=h;sel=i}})}
 if(p){const s=toS(p);drag={p,dx:s.x-q.x,dy:s.y-q.y};draw();loupe(s)}};
 cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;const q=pos(e),old=pts.get(e.pointerId);
@@ -188,10 +199,10 @@ if(pts.size===2){const o=[...pts.values()];pts.set(e.pointerId,q);const n=[...pt
 pts.set(e.pointerId,q);if(!start)return;if(Math.hypot(q.x-start.q.x,q.y-start.q.y)>6)start.moved=true;
 if(drag&&drag.o){const dx=(q.x-view.x)/view.s-drag.wx,dy=(q.y-view.y)/view.s-drag.wy,o=drag.o,c=drag.box,m=40/view.s;let l=o.x,t=o.y,r=o.x+o.w,u=o.y+o.h;
 if(c===null){l+=dx;r+=dx;t+=dy;u+=dy}else{if(c===0||c===3)l=Math.min(l+dx,r-m);else r=Math.max(r+dx,l+m);if(c<2)t=Math.min(t+dy,u-m);else u=Math.max(u+dy,t+m)}S.box={x:l,y:t,w:r-l,h:u-t};draw()}
-else if(drag){const s={x:q.x+drag.dx,y:q.y+drag.dy};Object.assign(drag.p,fromS(s));draw();loupe(s)}
+else if(drag){const s={x:q.x+drag.dx,y:q.y+drag.dy};Object.assign(drag.p,fromS(s));if(S.ring&&S.ring.includes(drag.p))ringAim();draw();loupe(s)}
 else if(start.moved){view.x+=q.x-old.x;view.y+=q.y-old.y;draw()}};
 cv.onpointerup=cv.onpointercancel=e=>{if(!pts.delete(e.pointerId))return;$('loupe').style.display='none';
-if(e.type==='pointerup'&&start&&!start.moved&&!drag&&!pts.size){const p=fromS(start.q);if(mode==='aim')S.aim=p;if(mode==='hit'){S.hits.push(p);sel=S.hits.length-1}draw()}start=null;drag=null};
+if(e.type==='pointerup'&&start&&!start.moved&&!drag&&!pts.size){const p=fromS(start.q);if(mode==='aim'){if(!S.ring)S.aim=p;else if(S.ring.length<3){S.ring.push(p);ringAim()}}if(mode==='hit'){S.hits.push(p);sel=S.hits.length-1}draw()}start=null;drag=null};
 cv.addEventListener('wheel',e=>{if(!src)return;e.preventDefault();zoom(pos(e),Math.exp(-e.deltaY*.0015));draw()},{passive:false});
 /* verktøy */
 const reframe=fn=>()=>{if(!src)return;fn();S.crop=null;fit()};
@@ -202,6 +213,8 @@ $('gray').onclick=()=>{S.gray=!S.gray;process()};
 $('uncrop').onclick=()=>{S.crop=null;fit()};$('fit').onclick=fit;
 $('reset').onclick=reframe(()=>{Object.assign(S,{rot:0,q:0,flip:false,gray:false});$('rot').value=$('bri').value=$('con').value=0;process()});
 for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{const h=S.hits[sel];if(!h)return;const[x,y]=b.dataset.n.split(',').map(Number),s=toS(h);Object.assign(h,fromS({x:s.x+x,y:s.y+y}));draw()};
+$('ring').onclick=()=>{if(!src)return;S.ring=S.ring?null:[];$('msg').textContent='';draw()};
+let lt;for(const b of document.querySelectorAll('[data-aim]'))b.onclick=()=>{if(!S.aim)return;S.ring=null;const[x,y]=b.dataset.aim.split(',').map(Number),q=toS(S.aim),n={x:q.x+x,y:q.y+y};Object.assign(S.aim,fromS(n));draw();loupe(n);clearTimeout(lt);lt=setTimeout(()=>$('loupe').style.display='none',1200)};
 $('del').onclick=()=>{if(sel>=0){S.hits.splice(sel,1);sel=-1;draw()}};$('clear').onclick=()=>{S.hits=[];sel=-1;draw()};
 /* rett opp etter linjer og beskjær */
 $('straight').onclick=()=>{if(!src)return;S.crop=null;fit();const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(W,H)*.3;S.L=[[-d,d],[d,d],[-d,-d],[-d,d*.6]].map(([x,y])=>fromS({x:W/2+x,y:H/2+y}));setMode('line')};
@@ -216,7 +229,7 @@ const M=new DOMMatrix([v.y/det,-u.y/det,-v.x/det,u.x/det,0,0]).multiply(new DOMM
 const T=p=>M.transformPoint(new DOMPoint(p.x,p.y)),C=[[0,0],[W,0],[W,H],[0,H]].map(([x,y])=>T({x,y})),X=C.map(p=>p.x),Y=C.map(p=>p.y),x0=Math.min(...X),y0=Math.min(...Y);
 const o=document.createElement('canvas');o.width=Math.ceil(Math.max(...X)-x0);o.height=Math.ceil(Math.max(...Y)-y0);const g=o.getContext('2d');g.setTransform(M.a,M.b,M.c,M.d,M.e-x0,M.f-y0);g.drawImage(src,0,0,W,H);
 const mv=p=>{if(!p)return p;const q=T(p);return{x:q.x-x0,y:q.y-y0}};
-Object.assign(S,{rot:0,q:0,flip:false,crop:null,L:null,hits:S.hits.map(mv),aim:mv(S.aim),A:mv(S.A),B:mv(S.B)});src=o;base.width=o.width;base.height=o.height;$('rot').value=0;setMode('img');process();fit();$('msg').textContent='Bildet er rettet etter linjene.'};
+Object.assign(S,{rot:0,q:0,flip:false,crop:null,L:null,hits:S.hits.map(mv),ring:null,aim:mv(S.aim),A:mv(S.A),B:mv(S.B)});src=o;base.width=o.width;base.height=o.height;$('rot').value=0;setMode('img');process();fit();$('msg').textContent='Bildet er rettet etter linjene.'};
 $('undo').onclick=()=>{if(!before)return;src=before.src;base.width=before.bw;base.height=before.bh;Object.assign(S,before.S,{L:null});$('rot').value=S.rot;before=null;$('undo').hidden=true;setMode('img');process();fit()};
 $('crop').onclick=()=>{if(!src)return;const old=S.crop;S.crop=null;fit();const b=bounds();S.box=old||{x:b.x+b.w*.1,y:b.y+b.h*.1,w:b.w*.8,h:b.h*.8};S.crop=old;const s=view.s*.92,W=cv.clientWidth,H=cv.clientHeight;view={s,x:W/2-(b.x+b.w/2)*s,y:H/2-(b.y+b.h/2)*s};setMode('crop')};
 $('docrop').onclick=()=>{S.crop={...S.box};setMode('img');fit();$('msg').textContent='Bildet er beskåret.'};
