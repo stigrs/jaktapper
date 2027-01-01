@@ -11,6 +11,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;text-align:
 .btn{display:block;width:100%;min-height:46px;margin:10px 0 0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 16px -apple-system,system-ui,sans-serif}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--card)}.mu{color:var(--dim)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}.tile small{display:block;color:var(--dim)}.tile b{font-size:22px}
+.card.fast{cursor:default}.card.fast .topp{padding:2px 0}.card.fast .topp>.mu{max-width:62%;flex:none}.card.fast .topp>span:last-child{text-align:right}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer;overflow-wrap:anywhere}
 .topp{display:flex;justify-content:space-between;gap:8px}
 details{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:8px 0;overflow:hidden}
@@ -21,7 +22,7 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;padding-bottom:env(safe-
 </style>
 <link rel="stylesheet" href="../felles/mal.css"></head><body>
 <h1><img src="icon.png" alt="">Skytelogg</h1><main id="m"></main>
-<nav id="nav"><button data-tab="logg">Logg</button><button data-tab="vedl">Vedlikehold</button><button data-tab="oppsett">Innstillinger</button></nav>
+<nav id="nav"><button data-tab="logg">Logg</button><button data-tab="vedl">Vedlikehold</button><button data-tab="vapen">Våpen</button><button data-tab="oppsett">Innstillinger</button></nav>
 <script src="../felles/sky.js"></script><script src="../felles/vapen.js"></script>
 <script>
 "use strict";
@@ -82,8 +83,10 @@ const V={
  vedl(){if(!valgVapen())return ingenVapen;
   return `${velger()}<button class="btn pri" data-a="nyvedl">＋ Nytt vedlikehold</button>
   ${mine("vedl").map(p=>`<div class="card" data-a="rediger" data-id="${p.id}"><div class="topp"><b>${nd(p.dato)}</b><span class="mu">${p.nr!==""?"ved "+esc(p.nr)+" skudd":""}</span></div><div>${esc(p.merk)}</div></div>`).join("")||'<p class="mu">Ingen vedlikehold registrert.</p>'}`},
- oppsett(){return `<h2>Våpen</h2>${vapenliste().map(w=>{const kjent=Vapen.finn(w.id);return `${!kjent?`<p>${esc(merkelapp(w))}</p>`:w.slettet?`<button class="btn" data-a="angre" data-id="${w.id}">Gjenopprett ${esc(w.navn)}</button>`:`<button class="btn" data-a="vapen" data-id="${w.id}">${esc(w.navn)} ›</button>`}<label>Skudd før loggen startet<input data-start="${esc(w.id)}" inputmode="numeric" value="${startskudd(w.id)||""}" placeholder="0"></label>`}).join("")}<button class="btn" data-a="nyttv">＋ Nytt våpen</button>
-  <h2>Excel</h2><button class="btn" data-a="csv">Eksporter til Excel (CSV)</button><h2>Sikkerhetskopi</h2><button class="btn" data-a="eksport">Lagre sikkerhetskopi</button><label>Hent fra fil (ingenting slettes)<input type="file" id="imp" accept=".json,application/json"></label>
+ vapen(){const MAL=[["cal","Kaliber"],["lop","Løpslengde","mm"],["tw","Stigning","tommer"],["dir","Dreieretning"],["demper","Lyddemper"],["sikte","Kikkertsikte"],["sh","Siktehøyde","cm"],["click","Klikk","cm per 100 m"],["kammer","Maks patronlengde i kammer","mm"],["magasin","Maks patronlengde i magasin","mm"],["headspace","Headspace","mm"]];
+  return `${vapenliste().map(w=>{const kjent=Vapen.finn(w.id);return `<h2>${esc(merkelapp(w))}</h2><div class="card fast">${MAL.filter(([k])=>w[k]!=null&&w[k]!=="").map(([k,l,e])=>`<div class="topp"><span class="mu">${l}</span><span>${esc(["cal","demper","sikte","dir"].includes(k)?w[k]:String(w[k]).replace(".",","))}${e?" "+e:""}</span></div>`).join("")}<div class="topp"><span class="mu">Skudd totalt</span><b>${totalt(w.id)}</b></div></div>
+  ${!kjent?"":w.slettet?`<button class="btn" data-a="angre" data-id="${w.id}">Gjenopprett våpenet</button>`:`<button class="btn" data-a="vapen" data-id="${w.id}">Endre våpenkort</button>`}<label>Skudd før loggen startet<input data-start="${esc(w.id)}" inputmode="numeric" value="${startskudd(w.id)||""}" placeholder="0"></label>${kjent&&!w.slettet?`<button class="btn" data-a="slettv" data-id="${w.id}">Slett våpenet</button>`:""}`}).join("")}<button class="btn pri" data-a="nyttv">＋ Nytt våpen</button>`},
+ oppsett(){return `<h2>Excel</h2><button class="btn" data-a="csv">Eksporter til Excel (CSV)</button><h2>Sikkerhetskopi</h2><button class="btn" data-a="eksport">Lagre sikkerhetskopi</button><label>Hent fra fil (ingenting slettes)<input type="file" id="imp" accept=".json,application/json"></label>
   <div id="skyboks"></div>`}
 };
 function tegn(){
@@ -108,6 +111,7 @@ document.addEventListener("click",ev=>{
  if(a==="slett"&&confirm("Slette oppføringen?")){const bort=red.id;if(endre(l=>l.filter(p=>p.id!==bort)))lukk()}
  if(a==="angre"){Vapen.gjenopprett(Vapen.finn(id));tegn()}
  if(a==="csv")csv();
+ if(a==="slettv"&&confirm("Slette våpenet? Det fjernes også fra Kulebane og Ladelogg. Skyteloggen beholdes.")){Vapen.slett(id);tegn()}
  if(a==="nyttv")Vapen.dialog({},w=>{vid=w.id;tegn()});
  if(a==="vapen")Vapen.dialog(Vapen.finn(id),tegn);
  if(a==="eksport")eksport();
@@ -142,7 +146,7 @@ function csv(){les();
 function settStart(e){const v=e.value.trim(),id=e.dataset.start;
  if(v&&!/^\d+$/.test(v)){alert("Antall skudd må være et helt tall.");e.value=startskudd(id)||"";return}
  const p=rens({id:"start-"+id,type:"start",vapen:id,dato:idag(),skudd:v||"0",endret:Date.now()});
- if(p)endre(l=>[...l.filter(o=>o.id!==p.id),p])}
+ if(p&&endre(l=>[...l.filter(o=>o.id!==p.id),p]))setTimeout(tegn)}
 /* nye oppføringer legges til; de som avviker fra det som finnes, erstattes bare etter bekreftelse */
 async function hent(fil){
  let d;try{d=JSON.parse(await fil.text());if(!Array.isArray(d.skytelogg))throw 0}catch(e){return alert("Dette er ikke en skyteloggfil.")}

@@ -148,7 +148,7 @@ function cleaning(){
 /* Våpnene ligger i felles register. S.profiles er en kopi, så oppføringer og backup virker som før. */
 const CALS=Vapen.CALS;
 function projiser(){const brukt=new Set(S.entries.map(e=>e.profile));
- S.profiles=Vapen.alle(true).filter(w=>(!w.slettet&&!Vapen.hagle(w))||brukt.has(w.id)).map(w=>({id:w.id,name:w.navn||'Uten navn',cal:w.cal||''}))}
+ S.profiles=Vapen.alle(true).filter(w=>(!w.slettet&&Vapen.kanLades(w))||brukt.has(w.id)).map(w=>({id:w.id,name:w.navn||'Uten navn',cal:w.cal||''}))}
 const tilRegister=p=>Vapen.leggTil({id:p.id,navn:String(p.name||'').replace('6,5x55 SE','6,5x55'),cal:p.cal,endret:0});
 function calOptions(sel){
  const mine=[...new Set([...S.profiles.map(p=>p.cal),...S.entries.map(e=>e.ku_kal),sel==='*'?'':sel].filter(c=>c&&!CALS.includes(c)))];
