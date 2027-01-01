@@ -317,7 +317,7 @@ function tilRegister(){for(const o of S.r){if(urortRifle(o))continue;
   else if(sist[o.id]){const ny=fraK(o),for_=fraK(sist[o.id]),d={};for(const k in ny)if(String(ny[k]??"")!==String(for_[k]??""))d[k]=ny[k];
    if(Object.keys(d).length)Vapen.oppdater(o.id,d)}
   sist[o.id]=kopi(o)}}
-function fraRegister(){const reg=Vapen.alle();
+function fraRegister(){const reg=Vapen.alle().filter(w=>!Vapen.hagle(w));
  S.r=reg.length?reg.map(tilK):S.r.filter(o=>!Vapen.finn(o.id));
  if(!S.r.length)S.r=[{id:uid(),name:"Rifle 1",cal:"",v:pick(RK),t:{}}];
  for(const o of S.r)sist[o.id]=kopi(o)}

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f2b1c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Skytelogg">
+<title>Skytelogg</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:560px;padding:calc(12px + env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom))}
+h1{display:flex;align-items:center;gap:10px;margin:4px 0 12px}h1 img{width:30px;height:30px;border-radius:7px}h2{font-size:16px;margin:18px 0 6px}
+label{display:block;margin:10px 0 0;font-size:14px}label[hidden]{display:none}input,select,textarea{display:block;width:100%;margin-top:4px;font-size:16px;padding:8px;border:1px solid var(--line)}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;text-align:left}textarea{min-height:90px}input[type=file]{min-height:44px}
+.btn{display:block;width:100%;min-height:46px;margin:10px 0 0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 16px -apple-system,system-ui,sans-serif}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--card)}.mu{color:var(--dim)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}.tile small{display:block;color:var(--dim)}.tile b{font-size:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer;overflow-wrap:anywhere}
+.topp{display:flex;justify-content:space-between;gap:8px}
+details{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:8px 0;overflow:hidden}
+summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;padding:8px 12px;cursor:pointer;list-style:none;font-weight:600}
+summary::-webkit-details-marker{display:none}summary span:last-child{color:var(--dim);font-weight:400}
+details .card{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1}
+</style>
+<link rel="stylesheet" href="../felles/mal.css"></head><body>
+<h1><img src="icon.png" alt="">Skytelogg</h1><main id="m"></main>
+<nav id="nav"><button data-tab="logg">Logg</button><button data-tab="vedl">Vedlikehold</button><button data-tab="oppsett">Innstillinger</button></nav>
+<script src="../felles/sky.js"></script><script src="../felles/vapen.js"></script>
+<script>
+"use strict";
+const NOKKEL="stS",$=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const idag=()=>new Date().toLocaleDateString("sv");
+const nd=s=>s?s.split("-").reverse().map(Number).join("."):"";
+const MND=["januar","februar","mars","april","mai","juni","juli","august","september","oktober","november","desember"];
+const FELT=["type","vapen","dato","akt","ammo","skudd","merk","nr"];
+/* type: "okt" (skytning), "vedl" (vedlikehold) eller "start" (skudd før loggen) */
+const ekteDato=d=>{const[y,m,n]=String(d).split("-").map(Number),x=new Date(Date.UTC(y,m-1,n));return x.getUTCMonth()===m-1&&x.getUTCDate()===n};
+function rens(p){if(!p||typeof p.id!=="string"||!/^[\w-]+$/.test(p.id)||!/^\d{4}-\d\d-\d\d$/.test(p.dato))return null;
+ const x={id:p.id,endret:+p.endret||0};for(const k of FELT)x[k]=String(p[k]??"");
+ x.type=x.type==="vedl"||x.type==="start"?x.type:"okt";x.skudd=Math.max(0,parseInt(x.skudd,10)||0)+"";return x}
+let S=[],lesefeil=false,tab="logg",red=null,endretSkjema=false,vid="";
+const apne=new Set();let forste=true;
+function les(){try{const t=localStorage.getItem(NOKKEL);if(!t)return;const a=JSON.parse(t);if(!Array.isArray(a))throw 0;S=a.map(rens).filter(Boolean)}catch(e){lesefeil=true}}
+/* leser lageret på nytt før hver endring, så en annen fane ikke blir overskrevet */
+function endre(fn){les();if(lesefeil){tegn();return false}const ny=fn(S);try{localStorage.setItem(NOKKEL,JSON.stringify(ny))}catch(e){alert("Kunne ikke lagre. Lageret kan være fullt.");return false}S=ny;Sky.endret();return true}
+/* slettede og ukjente våpen vises så lenge de har oppføringer */
+function vapenliste(){const med=new Set(S.map(p=>p.vapen)),reg=Vapen.alle(true),kjent=new Set(reg.map(w=>w.id));
+ return [...reg.filter(w=>!w.slettet||med.has(w.id)),...[...med].filter(id=>!kjent.has(id)).map(id=>({id,navn:"Ukjent våpen"}))]}
+const merkelapp=w=>(w.navn||"Uten navn")+(w.slettet?" (slettet)":"");
+const valgVapen=()=>{const a=vapenliste();if(!a.some(w=>w.id===vid)){const s=[...S].sort((x,y)=>y.dato.localeCompare(x.dato)).find(p=>p.type!=="start"&&a.some(w=>w.id===p.vapen&&!w.slettet));vid=s?s.vapen:a[0]?.id||""}return vid};
+const mine=(type,v=vid)=>S.filter(p=>p.vapen===v&&p.type===type).sort((a,b)=>b.dato.localeCompare(a.dato)||b.endret-a.endret);
+const sum=a=>a.reduce((n,p)=>n+ +p.skudd,0);
+const startskudd=(v=vid)=>sum(mine("start",v));
+const totalt=(v=vid)=>sum(mine("okt",v))+startskudd(v);
+const valg=v=>vapenliste().map(w=>`<option value="${esc(w.id)}"${w.id===v?" selected":""}>${esc(merkelapp(w))}</option>`).join("");
+const velger=()=>`<label>Våpen<select id="vv">${valg(vid)}</select></label>`;
+const ingenVapen=`<p class="mu">Ingen våpen ennå. Legg inn et våpen her eller hent en fil under Innstillinger.</p><button class="btn pri" data-a="nyttv">＋ Nytt våpen</button>`;
+const forslag=(id,k,v)=>`<datalist id="${id}">${[...new Set(mine("okt",v).map(p=>p[k]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
+
+const AKT={rifle:["Trening 100 meter","Ammotest 100 meter","Storviltprøve 100 meter","DFS JEG 100 meter, ligg","Jaktfelt","Jakt"],
+ hagle:["Trening","Trening, trap","Trening, press","Jegertrap","Hagleinstruktør, trap","Jakt"]};
+/* faste valg, pluss det som er brukt på våpenet fra før */
+function aktivitet(p){const a=[...new Set([...AKT[Vapen.hagle(Vapen.finn(p.vapen))?"hagle":"rifle"],...mine("okt",p.vapen).map(x=>x.akt),p.akt].filter(Boolean))];
+ return `<label>Skyteaktivitet<select name="akt" required><option value="">Velg aktivitet</option>${a.map(v=>`<option${v===p.akt?" selected":""}>${esc(v)}</option>`).join("")}<option value="*">Annet …</option></select></label><label hidden>Skriv aktiviteten<input name="aktny" autocomplete="off"></label>`}
+function skjema(){
+ const p=red,v=p.type==="vedl",f=(k,l,ekstra="")=>`<label>${l}<input name="${k}" value="${esc(p[k])}"${ekstra}></label>`;
+ return `<form id="f"><h2>${S.some(x=>x.id===p.id)?"Endre":"Ny"} ${v?"vedlikehold":"skyting"}</h2><label>Våpen<select name="vapen">${valg(p.vapen)}</select></label>
+ ${f("dato","Dato",' type="date" required')}
+ ${v?f("nr","Ved antall skudd totalt",' inputmode="numeric"'):aktivitet(p)+f("ammo","Ammunisjon",' list="dammo" autocomplete="off"')+forslag("dammo","ammo",p.vapen)+f("skudd","Antall skudd",' inputmode="numeric" required')}
+ <label>${v?"Hva ble gjort eller funnet":"Merknader"}<textarea name="merk">${esc(p.merk)}</textarea></label>
+ <button class="btn pri">Lagre</button><button type="button" class="btn" data-a="avbryt">Avbryt</button>
+ ${S.some(x=>x.id===p.id)?`${v?"":'<button type="button" class="btn" data-a="kopi">Kopier til ny i dag</button>'}<button type="button" class="btn" data-a="slett">Slett</button>`:""}</form>`}
+
+const kort=p=>`<div class="card" data-a="rediger" data-id="${p.id}"><div class="topp"><b>${nd(p.dato)} · ${esc(p.akt||"Skyting")}</b><b>${p.skudd}</b></div><div>${esc(p.ammo)}</div>${p.merk?`<div class="mu">${esc(p.merk)}</div>`:""}</div>`;
+const V={
+ logg(){if(!valgVapen())return ingenVapen;
+  const a=mine("okt"),aar=idag().slice(0,4),sist=mine("vedl")[0],grupper=new Map;
+  for(const p of a){const k=p.dato.slice(0,7);if(!grupper.has(k))grupper.set(k,[]);grupper.get(k).push(p)}
+  if(forste&&a.length){apne.add(vid+a[0].dato.slice(0,7));forste=false}
+  return `${velger()}<div class="tiles"><div class="tile"><small>Skudd totalt</small><b>${totalt()}</b></div><div class="tile"><small>Skudd i ${aar}</small><b>${sum(a.filter(p=>p.dato.startsWith(aar)))}</b></div></div>
+  ${sist&&sist.nr!==""?`<p class="mu">${Math.max(0,totalt()- +sist.nr)} skudd siden vedlikehold ${nd(sist.dato)}.</p>`:""}
+  <button class="btn pri" data-a="ny">＋ Ny skyting</button>
+  ${[...grupper].map(([k,l])=>`<details data-gr="${vid+k}"${apne.has(vid+k)?" open":""}><summary><span>${MND[+k.slice(5)-1]} ${k.slice(0,4)}</span><span>${sum(l)} skudd</span></summary>${l.map(kort).join("")}</details>`).join("")||'<p class="mu">Ingen skytinger ennå.</p>'}`},
+ vedl(){if(!valgVapen())return ingenVapen;
+  return `${velger()}<button class="btn pri" data-a="nyvedl">＋ Nytt vedlikehold</button>
+  ${mine("vedl").map(p=>`<div class="card" data-a="rediger" data-id="${p.id}"><div class="topp"><b>${nd(p.dato)}</b><span class="mu">${p.nr!==""?"ved "+esc(p.nr)+" skudd":""}</span></div><div>${esc(p.merk)}</div></div>`).join("")||'<p class="mu">Ingen vedlikehold registrert.</p>'}`},
+ oppsett(){return `<h2>Våpen</h2>${vapenliste().map(w=>{const kjent=Vapen.finn(w.id);return `${!kjent?`<p>${esc(merkelapp(w))}</p>`:w.slettet?`<button class="btn" data-a="angre" data-id="${w.id}">Gjenopprett ${esc(w.navn)}</button>`:`<button class="btn" data-a="vapen" data-id="${w.id}">${esc(w.navn)} ›</button>`}<label>Skudd før loggen startet<input data-start="${esc(w.id)}" inputmode="numeric" value="${startskudd(w.id)||""}" placeholder="0"></label>`}).join("")}<button class="btn" data-a="nyttv">＋ Nytt våpen</button>
+  <h2>Excel</h2><button class="btn" data-a="csv">Eksporter til Excel (CSV)</button><h2>Sikkerhetskopi</h2><button class="btn" data-a="eksport">Lagre sikkerhetskopi</button><label>Hent fra fil (ingenting slettes)<input type="file" id="imp" accept=".json,application/json"></label>
+  <div id="skyboks"></div>`}
+};
+function tegn(){
+ if(lesefeil){$("#m").innerHTML='<div class="card"><b>Kunne ikke lese loggen.</b><p>Ingenting blir lagret eller synkronisert, så dataene blir ikke overskrevet.</p></div>';return}
+ $("#m").innerHTML=red?skjema():V[tab]();
+ for(const b of $("#nav").children)b.setAttribute("aria-current",b.dataset.tab===tab?"page":"false");
+ if(!red&&tab==="oppsett")Sky.tegn($("#skyboks"));
+}
+const forkast=()=>!endretSkjema||confirm("Forkaste endringene?");
+const apneSkjema=p=>{red=p;endretSkjema=false;tegn();scrollTo(0,0)};
+const lukk=()=>{red=null;endretSkjema=false;tegn()};
+const ny=type=>({id:uid(),type,vapen:vid,dato:idag(),akt:"",ammo:"",skudd:"",merk:"",nr:type==="vedl"?String(totalt()):""});
+
+document.addEventListener("click",ev=>{
+ const n=ev.target.closest("[data-tab]");if(n){if(!forkast())return;tab=n.dataset.tab;lukk();return}
+ const b=ev.target.closest("[data-a]");if(!b||lesefeil)return;const a=b.dataset.a,id=b.dataset.id;
+ if(a==="ny")apneSkjema(ny("okt"));
+ if(a==="nyvedl")apneSkjema(ny("vedl"));
+ if(a==="rediger")apneSkjema({...S.find(p=>p.id===id)});
+ if(a==="avbryt"&&forkast())lukk();
+ if(a==="kopi"){apneSkjema({...red,id:uid(),dato:idag(),merk:""});endretSkjema=true}
+ if(a==="slett"&&confirm("Slette oppføringen?")){const bort=red.id;if(endre(l=>l.filter(p=>p.id!==bort)))lukk()}
+ if(a==="angre"){Vapen.gjenopprett(Vapen.finn(id));tegn()}
+ if(a==="csv")csv();
+ if(a==="nyttv")Vapen.dialog({},w=>{vid=w.id;tegn()});
+ if(a==="vapen")Vapen.dialog(Vapen.finn(id),tegn);
+ if(a==="eksport")eksport();
+});
+document.addEventListener("input",ev=>{if(ev.target.closest("#f"))endretSkjema=true});
+document.addEventListener("change",ev=>{if(ev.target.dataset?.start!=null)settStart(ev.target);
+ if(ev.target.name==="vapen"&&red){const f=ev.target.form;for(const e of f.elements)if(e.name&&e.name!=="aktny")red[e.name]=e.value==="*"?f.elements.aktny.value:e.value;tegn();return}
+ if(ev.target.name==="akt"){const l=ev.target.form.elements.aktny.parentNode;l.hidden=ev.target.value!=="*";if(!l.hidden)l.firstElementChild.focus()}if(ev.target.id==="vv"){vid=ev.target.value;forste=true;tegn()}if(ev.target.id==="imp"&&ev.target.files[0])hent(ev.target.files[0])});
+document.addEventListener("toggle",ev=>{const d=ev.target;if(d.dataset?.gr)d.open?apne.add(d.dataset.gr):apne.delete(d.dataset.gr)},true);
+document.addEventListener("submit",ev=>{if(ev.target.id!=="f")return;ev.preventDefault();
+ const x={...red};for(const e of ev.target.elements)if(e.name)x[e.name]=e.value.trim();
+ if(x.akt==="*"){x.akt=x.aktny;if(!x.akt)return alert("Skriv aktiviteten.")}
+ if(x.type==="okt"&&!/^\d+$/.test(x.skudd))return alert("Antall skudd må være et helt tall.");
+ if(x.nr&&!/^\d+$/.test(x.nr))return alert("Antall skudd totalt må være et helt tall.");
+ x.endret=Date.now();const p=rens(x);if(!p||!ekteDato(p.dato))return alert("Sjekk datoen.");
+ if(!endre(l=>[...l.filter(o=>o.id!==p.id),p]))return;
+ vid=p.vapen;if(p.type==="okt")apne.add(p.vapen+p.dato.slice(0,7));lukk()});
+addEventListener("beforeunload",e=>{if(endretSkjema)e.preventDefault()});
+
+function del(navnet,innhold,mime){const f=new File([innhold],navnet,{type:mime});
+ if(navigator.canShare?.({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});
+ const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const eksport=()=>del("skytelogg-"+idag()+".json",JSON.stringify({skytelogg:S,vapen:vapenliste().filter(w=>Vapen.finn(w.id))}),"application/json");
+/* samme kolonner som regnearket; tekst som ligner en formel får apostrof foran */
+function csv(){les();
+ const celle=v=>{let t=String(v??"");if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+ const rader=[["Våpen","Type","Dato","Skyteaktivitet","Ammunisjon","Antall skudd i dag","Merknader","Totalt antall skudd"]];
+ for(const w of vapenliste()){let n=startskudd(w.id);if(n)rader.push([merkelapp(w),"Før loggen","","","","","",n]);
+  for(const p of [...mine("okt",w.id),...mine("vedl",w.id)].sort((a,b)=>a.dato.localeCompare(b.dato)||(a.type==="vedl")-(b.type==="vedl")||a.endret-b.endret)){
+   const v=p.type==="vedl";if(!v)n+=+p.skudd;rader.push([merkelapp(w),v?"Vedlikehold":"Skyting",nd(p.dato),p.akt,p.ammo,v?"":p.skudd,p.merk,v?p.nr:n])}}
+ del("skytelogg-"+idag()+".csv","\ufeff"+rader.map(r=>r.map(celle).join(";")).join("\r\n"),"text/csv")}
+function settStart(e){const v=e.value.trim(),id=e.dataset.start;
+ if(v&&!/^\d+$/.test(v)){alert("Antall skudd må være et helt tall.");e.value=startskudd(id)||"";return}
+ const p=rens({id:"start-"+id,type:"start",vapen:id,dato:idag(),skudd:v||"0",endret:Date.now()});
+ if(p)endre(l=>[...l.filter(o=>o.id!==p.id),p])}
+/* nye oppføringer legges til; de som avviker fra det som finnes, erstattes bare etter bekreftelse */
+async function hent(fil){
+ let d;try{d=JSON.parse(await fil.text());if(!Array.isArray(d.skytelogg))throw 0}catch(e){return alert("Dette er ikke en skyteloggfil.")}
+ les();if(lesefeil)return tegn();
+ const inn=[],feil=[];for(const r of d.skytelogg){const p=rens(r);p&&ekteDato(p.dato)?inn.push(p):feil.push(r?.dato||"uten dato")}
+ const har=new Map(S.map(p=>[p.id,p])),nye=inn.filter(p=>!har.has(p.id));
+ const ulike=inn.filter(p=>{const x=har.get(p.id);return x&&FELT.some(k=>!(p.type==="start"&&k==="dato")&&p[k]!==x[k])});
+ const kort=Array.isArray(d.vapen)?d.vapen.filter(w=>w&&typeof w.id==="string"):[];
+ const endrede=kort.filter(w=>{const x=Vapen.finn(w.id);return x&&["navn","cal"].some(k=>w[k]&&w[k]!==x[k])});
+ const bytt=(ulike.length||endrede.length)&&confirm(ulike.length+" oppføringer og "+endrede.length+" våpen finnes fra før med annet innhold. Erstatte dem med det som står i filen?");
+ for(const w of kort){const x=Vapen.finn(w.id);if(!x){Vapen.leggTil(w);continue}
+  if(x.slettet&&!w.slettet)Vapen.gjenopprett(x);
+  if(bytt&&endrede.includes(w))Vapen.oppdater(w.id,{navn:w.navn||x.navn,cal:w.cal||x.cal})}
+ const naa=Date.now(),legg=[...nye.map(p=>({...p,endret:p.endret||naa})),...(bytt?ulike.map(p=>({...p,endret:naa})):[])],ids=new Set(legg.map(p=>p.id));
+ if(!endre(l=>[...l.filter(p=>!ids.has(p.id)),...legg]))return;
+ forste=true;tegn();alert("La til "+nye.length+" og erstattet "+(bytt?ulike.length:0)+" oppføringer."+(feil.length?" "+feil.length+" ble ikke hentet på grunn av ugyldig dato: "+feil.join(", ")+".":""))}
+
+les();
+Vapen.vedEndring(()=>{if(!red)tegn()});
+addEventListener("storage",e=>{if(e.key===NOKKEL||e.key==="felles.vapen"){les();if(!red)tegn()}});
+Sky.start({app:"skytelogg",klar:()=>!lesefeil,tid:p=>p.endret||0,
+ hent:()=>{les();return new Map(S.map(p=>[p.id,p]))},
+ bruk(ny,slett){les();if(lesefeil)throw new Error("Kunne ikke lese loggen.");const bort=new Set([...slett,...ny.keys()]),gml=S;
+  S=[...S.filter(p=>!bort.has(p.id)),...[...ny.values()].map(rens).filter(Boolean)];
+  try{localStorage.setItem(NOKKEL,JSON.stringify(S))}catch(e){S=gml;throw new Error("Kunne ikke lagre lokalt.")}
+  if(!red)tegn()}});
+tegn();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>

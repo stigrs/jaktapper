@@ -4,6 +4,7 @@ window.Vapen=(()=>{
 const NOKKEL="felles.vapen",TALL=["tw","sh","click"],TEKST=["navn","cal","dir","lop","demper","sikte","kammer","magasin","headspace"];
 const CALS=[".22 LR",".222 Rem",".223 Rem","5,6x52R",".22-250 Rem",".243 Win",".25-06 Rem","6,5x47 Lapua","6,5 Creedmoor","6,5x55","6,5x65 RWS",".270 Win",".270 WSM","7x57","7x64","7x65R","7 mm-08 Rem","7 mm PRC","7 mm Rem Mag",".308 Win",".30-06 Sprg",".30 R Blaser",".300 WSM",".300 Win Mag",".300 PRC","8x57 JS","8x57 JRS",".338 Win Mag",".338 Lapua Mag","9,3x57","9,3x62","9,3x74R",".375 H&H Mag"];
 const kal=c=>c==="6,5x55 SE"?"6,5x55":c||"";
+const hagle=w=>/^(10|12|16|20|28|36|\.410)\//.test(w?.cal||"");
 const les=()=>{try{const a=JSON.parse(localStorage.getItem(NOKKEL));return Array.isArray(a)?a:[]}catch(e){return[]}};
 const skriv=a=>{try{localStorage.setItem(NOKKEL,JSON.stringify(a))}catch(e){alert("Kunne ikke lagre våpenet.")}};
 const gyldig=w=>!!w&&typeof w.id==="string"&&/^[a-z0-9]+$/i.test(w.id);
@@ -60,5 +61,5 @@ function dialog(w,ferdig){
   if(finn(id))oppdater(id,x);else leggTil({...x,id,endret:Date.now()});
   d.close();ferdig&&ferdig(finn(id))};
  d.showModal()}
-return{CALS,kal,alle,finn,leggTil,oppdater,gjenopprett,slett,dialog,vedEndring:f=>lyttere.push(f)};
+return{CALS,kal,hagle,alle,finn,leggTil,oppdater,gjenopprett,slett,dialog,vedEndring:f=>lyttere.push(f)};
 })();

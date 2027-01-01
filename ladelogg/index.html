@@ -148,7 +148,7 @@ function cleaning(){
 /* Våpnene ligger i felles register. S.profiles er en kopi, så oppføringer og backup virker som før. */
 const CALS=Vapen.CALS;
 function projiser(){const brukt=new Set(S.entries.map(e=>e.profile));
- S.profiles=Vapen.alle(true).filter(w=>!w.slettet||brukt.has(w.id)).map(w=>({id:w.id,name:w.navn||'Uten navn',cal:w.cal||''}))}
+ S.profiles=Vapen.alle(true).filter(w=>(!w.slettet&&!Vapen.hagle(w))||brukt.has(w.id)).map(w=>({id:w.id,name:w.navn||'Uten navn',cal:w.cal||''}))}
 const tilRegister=p=>Vapen.leggTil({id:p.id,navn:String(p.name||'').replace('6,5x55 SE','6,5x55'),cal:p.cal,endret:0});
 function calOptions(sel){
  const mine=[...new Set([...S.profiles.map(p=>p.cal),...S.entries.map(e=>e.ku_kal),sel==='*'?'':sel].filter(c=>c&&!CALS.includes(c)))];
@@ -175,7 +175,7 @@ function stats(r){const v=String(r.hast||'').split(/[\s;]+/).map(num).filter(x=>
 const shots=r=>r.hast==null?['','','']:r.hast.includes(';')?r.hast.split(';'):r.hast.split(/\s+/);
 const vunit=()=>cur.pa_v0_u||'m/s';
 const vstat=r=>{const s=stats(r);return [['Snitt '+vunit(),fmt(s.avg)],['ES',fmt(s.es)],['SD',fmt(s.sd)],['Skudd',s.n]].map(([l,v])=>`<div class="tile"><small>${esc(l)}</small><b>${v}</b></div>`).join('')};
-const GR=[['gruppe','Gruppe c–c (mm)'],['avst','Avstand (m)'],['mr','Snittradius (mm)'],['dx','Treffpunkt side (mm, + høyre)',1],['dy','Treffpunkt høyde (mm, + opp)',1]];
+const GR=[['gruppe','Gruppe c–c (mm)'],['havst','Hastighet målt på (m, tom = munning)'],['avst','Avstand (m)'],['mr','Snittradius (mm)'],['dx','Treffpunkt side (mm, + høyre)',1],['dy','Treffpunkt høyde (mm, + opp)',1]];
 const moa=r=>'Gruppe: '+fmt(stats(r).moa,2)+' MOA';
 
 /* Notater og tabeller vises i sammenslåbare grupper: ett våpen og én kule */
@@ -197,10 +197,10 @@ notat(){
  return `<div class="card" data-a="edit" data-id="${e.id}"><b>${esc(ladning(e))} ${esc(full(e,'kr'))}</b><div>${nd(e.date)} <span style="color:var(--acc)">${'★'.repeat(e.stars||0)}</span></div>${vis?`<div><span class="mu">${INFO[k]}:</span> ${esc(e[k])}</div>`:''}</div>`}).join(''))).join('')||'<p class="mu">Ingen oppføringer ennå.</p>')},
 tabeller(){
  const G=grupper();
- const rad=e=>(e.res&&e.res.length?e.res:[{}]).map(r=>{const s=stats(r),v=s.avg!=null?fmt(s.avg):e.pa_v0||'–';
-  return `<tr data-a="edit" data-id="${e.id}"><td><b>${esc(ladning(e))}</b><small>${esc(e.kr_type||'')} · ${nd(e.date)}</small></td><td>${esc(v)}</td><td>${fmt(s.sd)}<small>${s.es!=null?'ES '+fmt(s.es):''}</small></td><td>${fmt(s.moa,2)}<small>${r.mr?'r '+esc(r.mr):''}</small></td></tr>`}).join('');
+ const rad=e=>(e.res&&e.res.length?e.res:[{}]).map(r=>{const s=stats(r),v=s.avg!=null?fmt(s.avg):e.pa_v0||'–',hm=s.avg!=null&&num(r.havst)?'på '+esc(r.havst)+' m':'';
+  return `<tr data-a="edit" data-id="${e.id}"><td><b>${esc(ladning(e))}</b><small>${esc(e.kr_type||'')} · ${nd(e.date)}</small></td><td>${esc(v)}<small>${hm}</small></td><td>${fmt(s.sd)}<small>${s.es!=null?'ES '+fmt(s.es):''}</small></td><td>${fmt(s.moa,2)}<small>${r.mr?'r '+esc(r.mr):''}</small></td></tr>`}).join('');
  return `<select id="flt">${opts([['','Alle våpen'],...S.profiles.map(p=>[p.id,p.name])],filter)}</select>
- <h2>Dine testresultater</h2>${G.map(g=>gruppe(g,G.length,`<table class="lt"><tr><th>Ladning</th><th>V0 m/s</th><th>SD</th><th>MOA</th></tr>${g.l.sort((a,b)=>String(a.kr_type).localeCompare(String(b.kr_type),'nb',{numeric:true})||(num(a.kr_ladn)||0)-(num(b.kr_ladn)||0)||a.date.localeCompare(b.date)).map(rad).join('')}</table>`)).join('')||'<p class="mu">Ingen oppføringer ennå.</p>'}
+ <h2>Dine testresultater</h2>${G.map(g=>gruppe(g,G.length,`<table class="lt"><tr><th>Ladning</th><th>Fart m/s</th><th>SD</th><th>MOA</th></tr>${g.l.sort((a,b)=>String(a.kr_type).localeCompare(String(b.kr_type),'nb',{numeric:true})||(num(a.kr_ladn)||0)-(num(b.kr_ladn)||0)||a.date.localeCompare(b.date)).map(rad).join('')}</table>`)).join('')||'<p class="mu">Ingen oppføringer ennå.</p>'}
  <h2>Ladedata</h2><p>Appen inneholder ingen ladetabeller. Bruk alltid oppdaterte data fra produsenten:</p>
  <p class="line"><a href="https://www.vihtavuori.com/reloading-data/" target="_blank" rel="noopener">Vihtavuori ladedata</a></p>`},
 tips(){return `<h2>Sikkerhet ved lading</h2><ul>
