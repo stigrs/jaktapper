@@ -20,6 +20,7 @@ summary::-webkit-details-marker{display:none}summary span:last-child{color:var(-
 details .card{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
 .ammo{padding:10px 12px;border-top:1px solid var(--line)}.ammo select{margin-top:8px}#nyammo select{margin-top:10px}
 details.mer label{margin:0;padding:0 12px 12px}
+details.aar>summary{font-size:18px}details.aar>details{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}details.aar>details>summary{padding-left:24px}details.aar>details>summary span:first-child{text-transform:capitalize}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1}
 </style>
 <link rel="stylesheet" href="../felles/mal.css"></head><body>
@@ -96,11 +97,13 @@ const V={
  logg(){if(!valgVapen())return ingenVapen;
   const a=mine("okt"),aar=idag().slice(0,4),sist=mine("vedl")[0],grupper=new Map;
   for(const p of a){const k=p.dato.slice(0,7);if(!grupper.has(k))grupper.set(k,[]);grupper.get(k).push(p)}
-  if(forste&&a.length){apne.add(vid+a[0].dato.slice(0,7));forste=false}
+  if(forste&&a.length){apne.add(vid+a[0].dato.slice(0,4));apne.add(vid+a[0].dato.slice(0,7));forste=false}
+  const aarene=new Map;for(const k of grupper.keys()){const y=k.slice(0,4);if(!aarene.has(y))aarene.set(y,[]);aarene.get(y).push(k)}
+  const mnd=k=>{const l=grupper.get(k);return `<details data-gr="${vid+k}"${apne.has(vid+k)?" open":""}><summary><span>${MND[+k.slice(5)-1]}</span><span>${sum(l)} skudd</span></summary>${l.map(kort).join("")}</details>`};
   return `${velger()}<div class="tiles"><div class="tile"><small>Skudd totalt</small><b>${totalt()}</b></div><div class="tile"><small>Skudd i ${aar}</small><b>${sum(a.filter(p=>p.dato.startsWith(aar)))}</b></div></div>
   ${sist&&sist.nr!==""?`<p class="mu">${Math.max(0,totalt()- +sist.nr)} skudd siden vedlikehold ${nd(sist.dato)}.</p>`:""}
   <button class="btn pri" data-a="ny">＋ Ny skyting</button>
-  ${[...grupper].map(([k,l])=>`<details data-gr="${vid+k}"${apne.has(vid+k)?" open":""}><summary><span>${MND[+k.slice(5)-1]} ${k.slice(0,4)}</span><span>${sum(l)} skudd</span></summary>${l.map(kort).join("")}</details>`).join("")||'<p class="mu">Ingen skytinger ennå.</p>'}`},
+  ${[...aarene].map(([y,m])=>`<details class="aar" data-gr="${vid+y}"${apne.has(vid+y)?" open":""}><summary><span>${y}</span><span>${sum(m.flatMap(k=>grupper.get(k)))} skudd</span></summary>${m.map(mnd).join("")}</details>`).join("")||'<p class="mu">Ingen skytinger ennå.</p>'}`},
  vedl(){if(!valgVapen())return ingenVapen;
   return `${velger()}<button class="btn pri" data-a="nyvedl">＋ Nytt vedlikehold</button>
   ${mine("vedl").map(p=>`<div class="card" data-a="rediger" data-id="${p.id}"><div class="topp"><b>${nd(p.dato)}</b><span class="mu">${p.nr!==""?"ved "+esc(p.nr)+" skudd":""}</span></div><div>${esc(p.merk)}</div></div>`).join("")||'<p class="mu">Ingen vedlikehold registrert.</p>'}`},
@@ -156,7 +159,7 @@ document.addEventListener("submit",ev=>{if(ev.target.id!=="f")return;ev.preventD
  x.endret=Date.now();const p=rens(x);if(!p||!ekteDato(p.dato))return alert("Sjekk datoen.");
  if(!endre(l=>[...l.filter(o=>o.id!==p.id),p]))return;
  if(nyam){const har=ammoliste(p.vapen).find(a=>a.navn===p.ammo);lagreAmmo(p.vapen,p.ammo,x.bruk||har?.bruk,x.lad||har?.lad)}
- vid=p.vapen;if(p.type==="okt")apne.add(p.vapen+p.dato.slice(0,7));lukk()});
+ vid=p.vapen;if(p.type==="okt"){apne.add(p.vapen+p.dato.slice(0,4));apne.add(p.vapen+p.dato.slice(0,7))}lukk()});
 addEventListener("beforeunload",e=>{if(endretSkjema)e.preventDefault()});
 
 function del(navnet,innhold,mime){const f=new File([innhold],navnet,{type:mime});

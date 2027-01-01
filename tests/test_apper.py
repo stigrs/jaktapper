@@ -85,9 +85,10 @@ def hent_inn(g, fil):
 
 def slett_okt(g):
     g.click("[data-tab=logg]")
-    if not g.locator("details[open]").count():
-        g.click("details >> nth=0 >> summary")
-    g.click("details[open] .card >> nth=0")
+    for nivaa in ("details.aar", "details.aar > details"):
+        if g.locator(nivaa).first.get_attribute("open") is None:
+            g.locator(nivaa).first.locator("> summary").click()
+    g.click("details.aar > details[open] .card >> nth=0")
     g.click("[data-a=slett]")
     g.wait_for_timeout(2500)
 
