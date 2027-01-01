@@ -75,7 +75,7 @@ function persist(){return new Promise(ok=>{if(!db){alert('Lagring er ikke tilgje
 
 /* Skjemadefinisjon: [nøkkel, ledetekst, enheter, avansert, valg] */
 const F={
- 'Krutt':[['kr_prod','Produsent'],['kr_type','Type'],['kr_ladn','Ladning',['grs','g']],['kr_info','Lot / år',0,1]],
+ 'Krutt':[['kr_prod','Produsent'],['kr_type','Type'],['kr_ladn','Ladning',['grs','g']],['kr_kilde','Ladedata (kilde)','area'],['kr_info','Lot / år',0,1]],
  'Kule':[['ku_prod','Produsent'],['ku_kal','Kaliber'],['ku_type','Type'],['ku_vekt','Vekt',['grs','g']]],
  'Hylse':[['hy_prod','Produsent'],['hy_ladet','Ganger ladet'],['hy_glod','Glødet',0,0,['','Ja','Nei']],['hy_trim','Ganger trimmet',0,1],['hy_press','Ompressing',0,1,['','Full','Hals','Skulder']],['hy_len','Trimmet til',['mm','in'],1],['hy_rens','Rengjøring',0,1]],
  'Tennhette':[['te_prod','Produsent'],['te_type','Type'],['te_lot','Lot',0,1]],
