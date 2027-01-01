@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ladelogg">
+<meta name="theme-color" content="#1f2b1c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Ladelogg</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:16px -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 70px) 12px calc(env(safe-area-inset-bottom) + 84px);max-width:620px;margin:auto}
+header{position:fixed;top:0;left:0;right:0;background:var(--top);padding:calc(env(safe-area-inset-top) + 14px) 16px 12px;font-weight:700;font-size:19px;z-index:2}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--top);padding-bottom:env(safe-area-inset-bottom);z-index:2}
+nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);padding:14px 2px;font-size:13px}
+nav button.on{color:var(--tx);border-color:var(--acc)}
+h2{font-size:21px;margin:20px 0 8px}
+input,select,textarea{font:inherit;font-size:16px;background:var(--in);color:var(--tx);border:0;border-radius:6px;padding:10px;width:100%;min-width:0}
+textarea{min-height:100px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.row{display:grid;grid-template-columns:42% 1fr 76px;gap:8px;align-items:center;margin:8px 0}
+.row>label{color:var(--acc);font-size:15px}
+.row>.w{grid-column:2/4}
+.line{display:flex;gap:8px;align-items:center;margin:8px 0}
+.line>span{flex:1}
+.btn{display:block;width:100%;background:var(--acc);color:#191000;border:0;border-radius:10px;padding:13px;font:700 17px system-ui;margin:10px 0;text-align:center}
+.btn.alt{background:var(--in);color:var(--tx)}
+.card{background:var(--card);border-radius:10px;padding:12px 14px;margin:10px 0;border-bottom:3px solid var(--acc)}
+.card b{font-size:18px}.mu{color:var(--mu);font-size:14px}
+.star{background:none;border:0;color:var(--acc);font-size:28px;padding:0 2px}
+.adv{display:none}body.showadv .row.adv{display:grid}body.showadv div.adv:not(.row){display:block}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.tile{background:var(--in);border-radius:8px;padding:8px 4px;text-align:center}.tile small{display:block;color:var(--mu);font-size:12px}h3{font-size:16px;margin:12px 0 4px}
+header img{width:32px;height:32px;border-radius:7px;vertical-align:middle;margin-right:10px;box-shadow:0 0 0 1px var(--in)}
+img.ph{max-width:100%;border-radius:8px;margin:6px 0}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--in);text-align:left;white-space:nowrap}th{color:var(--acc)}
+li{margin:8px 0 8px 20px}a{color:var(--acc)}
+/* mal etter Kulebane */
+body{font:16px -apple-system,system-ui,sans-serif;max-width:552px;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 72px)}
+header{position:static;background:none;padding:0 0 14px;font-size:22px;display:flex;align-items:center;gap:8px}header img{width:30px;height:30px;margin:0;box-shadow:none}
+h2{font-size:16px}h3{font-size:15px;color:var(--acc)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);min-height:44px}textarea{min-height:100px}input[type=checkbox]{min-height:22px}
+.row>label{color:var(--tx);font-size:14px}
+.btn{border-radius:8px;font:600 16px -apple-system,system-ui,sans-serif;min-height:46px;color:var(--card)}
+.btn.alt,.tile{background:var(--card);border:1px solid var(--line);color:var(--tx)}
+.card{border:1px solid var(--line);padding:14px}
+.star{min-width:44px;min-height:44px}th,td{border-color:var(--line)}th{color:var(--mu);font-size:12px}
+nav{background:var(--card);border-top:1px solid var(--line)}nav button{min-height:52px;font:600 14px -apple-system,system-ui,sans-serif;font-size:13px;border:0;color:var(--mu)}
+nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+</style>
+<link rel="stylesheet" href="../felles/mal.css">
+</head>
+<body>
+<header id="h">Ladelogg</header>
+<main id="m"></main>
+<nav id="n"></nav>
+<script src="../felles/sky.js"></script>
+<script>
+const ICON='data:image/png;base64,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';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:null};
+const fmt=(n,d=1)=>n==null?'–':n.toFixed(d).replace('.',',');
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const nd=s=>s?s.split('-').reverse().map(Number).join('.'):'';
+
+/* Lagring: IndexedDB, ett dokument */
+let S={profiles:[],entries:[],adv:true},db,tab='notat',cur=null,filter='';
+const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('ladelogg',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const load=()=>new Promise(ok=>{const r=db.transaction('s').objectStore('s').get('state');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok()});
+let lest=false;
+function persist(){return new Promise(ok=>{if(!db){alert('Lagring er ikke tilgjengelig i denne nettleseren.');return ok(false)}const t=db.transaction('s','readwrite');t.objectStore('s').put(S,'state');t.oncomplete=()=>{window.Sky&&Sky.endret();ok(true)};t.onerror=t.onabort=()=>{alert('Kunne ikke lagre. Ta backup og sjekk ledig plass.');ok(false)}})}
+
+/* Skjemadefinisjon: [nøkkel, ledetekst, enheter, avansert, valg] */
+const F={
+ 'Krutt':[['kr_prod','Produsent'],['kr_type','Type'],['kr_ladn','Ladning',['grs','g']],['kr_info','Lot / år',0,1]],
+ 'Kule':[['ku_prod','Produsent'],['ku_kal','Kaliber'],['ku_type','Type'],['ku_vekt','Vekt',['grs','g']]],
+ 'Hylse':[['hy_prod','Produsent'],['hy_ladet','Ganger ladet'],['hy_glod','Glødet',0,0,['','Ja','Nei']],['hy_trim','Ganger trimmet',0,1],['hy_press','Ompressing',0,1,['','Full','Hals','Skulder']],['hy_len','Trimmet til',['mm','in'],1],['hy_rens','Rengjøring',0,1]],
+ 'Tennhette':[['te_prod','Produsent'],['te_type','Type'],['te_lot','Lot',0,1]],
+ 'Patron':[['pa_col','Total lengde (COL)',['mm','in']],['pa_cbto','CBTO',['mm','in'],1],['pa_v0','Utgangshastighet',['m/s','fps']],['pa_formal','Formål',0,1],['pa_not','Notater','area']]};
+const W=[['temp','Temperatur',['°C','°F']],['vind','Vindhastighet',['m/s','mph']],['retn','Vindretning (kl.)'],['trykk','Lufttrykk',['hPa','inHg']]];
+const NUM=['kr_ladn','ku_vekt','hy_len','pa_col','pa_cbto','pa_v0','temp','vind','trykk'];
+const INFO={ku_type:'Kuletype',kr_type:'Kruttype',kr_ladn:'Ladning',pa_formal:'Formål'};
+
+const prof=id=>S.profiles.find(p=>p.id===id)||{name:'Uten våpen',cal:''};
+const opts=(a,v)=>a.map(o=>Array.isArray(o)?o:[o,o]).map(([k,t])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(t)}</option>`).join('');
+function field([k,l,u,adv,ch]){
+ if(k==='kr_prod'||k==='ku_prod'||k==='te_prod')return picker(k.slice(0,2));if(k==='hy_prod')return brass();if(k==='hy_rens')return cleaning();if(k==='kr_type'||k==='ku_type'||k==='te_type')return '';
+ const v=cur[k]??'';
+ if(u==='area')return `<div class="${adv?'adv':''}"><label class="mu">${l}</label><textarea data-k="${k}">${esc(v)}</textarea></div>`;
+ const c=ch?`<select data-k="${k}">${opts(ch,v)}</select>`:`<input data-k="${k}" value="${esc(v)}"${NUM.includes(k)?' inputmode="decimal"':''}>`;
+ return `<div class="row${adv?' adv':''}"><label>${l}</label>${u?c+`<select data-k="${k}_u">${opts(u,cur[k+'_u']||u[0])}</select>`:`<div class="w">${c}</div>`}</div>`}
+
+/* Kruttlister: [gruppe, produsent, typer] */
+const KRUTT=[
+ ['Vihtavuori N100 (rifle)','Vihtavuori',['N110','N120','N130','N133','N135','N140','N150','N160','N165','N170','24N41','20N29']],
+ ['Vihtavuori N500 (rifle, høyenergi)','Vihtavuori',['N540','N550','N555','N560','N565','N568','N570']],
+ ['Vihtavuori pistol/revolver','Vihtavuori',['N310','N320','N330','N340','3N37','N350','3N38']],
+ ['Norma skytterlagskrutt','Norma',['4','11','15','19']],
+ ['Norma','Norma',['200','201','202','203-B','204','URP','MRP','217']]];
+/* Kulelister: samme format */
+const KULER=[
+ ['Lapua','Lapua',['MaxRT','Scenar','Scenar-L','FMJ','TRX','Naturalis','Mega']],
+ ['Norma','Norma',['Oryx','Bondstrike','Diamond Line','GTX','Ecostrike']],
+ ['Barnes','Barnes',['TTSX','LRX','Match Burner']]];
+const TENNHETTER=[
+ ['CCI','CCI',['200 Large Rifle','250 Large Rifle Magnum','BR2 Large Rifle','400 Small Rifle','450 Small Rifle Magnum','BR4 Small Rifle','500 Small Pistol','550 Small Pistol Magnum','300 Large Pistol','350 Large Pistol Magnum']],
+ ['Federal','Federal',['210 Large Rifle','GM210M Large Rifle','215 Large Rifle Magnum','GM215M Large Rifle Magnum','205 Small Rifle','GM205M Small Rifle','100 Small Pistol','200 Small Pistol Magnum','150 Large Pistol','155 Large Pistol Magnum']],
+ ['RWS','RWS',['5341 Large Rifle','5333 Large Rifle Magnum','4033 Small Rifle','4031 Small Pistol','4047 Small Pistol Magnum','5337 Large Pistol']],
+ ['Remington','Remington',['9½ Large Rifle','9½M Large Rifle Magnum','6½ Small Rifle','7½ Small Rifle Bench Rest','1½ Small Pistol','5½ Small Pistol Magnum','2½ Large Pistol']],
+ ['Winchester','Winchester',['WLR Large Rifle','WLRM Large Rifle Magnum','WSR Small Rifle','WSP Small Pistol','WLP Large Pistol']],
+ ['White River','White River',['Large Rifle','Large Rifle Magnum','Large Rifle M34','Small Rifle','Small Rifle M41','Small Pistol','Large Pistol']]];
+const LISTS={te:{list:TENNHETTER,id:'tennhette',label:'Tennhette',other:'Annen tennhette (skriv inn)'},kr:{list:KRUTT,id:'krutt',label:'Krutt',other:'Annet krutt (skriv inn)'},ku:{list:KULER,id:'kule',label:'Kule',other:'Annen kule (skriv inn)'}};
+const pkey=(p,t)=>p+'|'+t;
+const listed=(x,p,t)=>LISTS[x].list.some(g=>g[1]===p&&g[2].includes(t));
+const full=(e,x)=>[e[x+'_prod'],e[x+'_type']].filter(Boolean).join(' ');
+const isOwn=x=>cur[x+'_own']||!!((cur[x+'_type']||cur[x+'_prod'])&&!listed(x,cur[x+'_prod'],cur[x+'_type']));
+function picker(x){
+ const L=LISTS[x],P=x+'_prod',T=x+'_type',own=isOwn(x),sel=own?'*':cur[T]?pkey(cur[P],cur[T]):'';
+ const mine=[...new Map(S.entries.filter(e=>e[T]&&!listed(x,e[P],e[T])).map(e=>['~'+pkey(e[P]||'',e[T]),full(e,x)]))];
+ const grp=(l,a)=>a.length?`<optgroup label="${esc(l)}">${opts(a,sel)}</optgroup>`:'';
+ return `<div class="row"><label>${L.label}</label><div class="w"><select id="${L.id}">${opts([['','Velg '+L.label.toLowerCase()],['*',L.other]],sel)}${grp('Tidligere brukt',mine)}${L.list.map(([l,p,t])=>grp(l,t.map(v=>[pkey(p,v),p+' '+v]))).join('')}</select></div></div>`+
+ (own?[[P,'Produsent'],[T,'Type']].map(([k,l])=>`<div class="row"><label>${l}</label><div class="w"><input data-k="${k}" value="${esc(cur[k])}"></div></div>`).join(''):'')}
+
+function brass(){
+ const std=['Lapua','Norma','Sellier & Bellot'],v=cur.hy_prod||'',own=cur.hy_own||!!(v&&!std.includes(v)),sel=own?'*':v;
+ const mine=[...new Set(S.entries.map(e=>e.hy_prod).filter(p=>p&&!std.includes(p)))].map(p=>['~'+p,p]);
+ return `<div class="row"><label>Produsent</label><div class="w"><select id="hylse">${opts([['','Velg hylse'],['*','Annen hylse (skriv inn)'],...std,...mine],sel)}</select></div></div>`+
+ (own?`<div class="row"><label>Navn</label><div class="w"><input data-k="hy_prod" value="${esc(v)}"></div></div>`:'')}
+
+const RENS=['Tørrtumbler','Våttumbler (stålpinner)','Ultralyd','Manuell rengjøring','Ikke rengjort'];
+function cleaning(){
+ const v=cur.hy_rens||'',own=cur.hy_rens_own||!!(v&&!RENS.includes(v)),sel=own?'*':v;
+ const mine=[...new Set(S.entries.map(e=>e.hy_rens).filter(p=>p&&!RENS.includes(p)))].map(p=>['~'+p,p]);
+ return `<div class="row adv"><label>Rengjøring</label><div class="w"><select id="rens">${opts([['','Velg metode'],['*','Annen metode (skriv inn)'],...RENS,...mine],sel)}</select></div></div>`+
+ (own?`<div class="row adv"><label>Metode</label><div class="w"><input data-k="hy_rens" value="${esc(v)}"></div></div>`:'')}
+
+/* Statistikk */
+function stats(r){const v=String(r.hast||'').split(/[\s;]+/).map(num).filter(x=>x!=null&&x>0),n=v.length,avg=n?v.reduce((a,b)=>a+b)/n:null;
+ const sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-avg)**2,0)/(n-1)):null,es=n>1?Math.max(...v)-Math.min(...v):null,g=num(r.gruppe),d=num(r.avst);
+ return{n,avg,sd,es,moa:g>0&&d>0?Math.atan(g/1000/d)*180/Math.PI*60:null}}
+const shots=r=>r.hast==null?['','','']:r.hast.includes(';')?r.hast.split(';'):r.hast.split(/\s+/);
+const vunit=()=>cur.pa_v0_u||'m/s';
+const vstat=r=>{const s=stats(r);return [['Snitt '+vunit(),fmt(s.avg)],['ES',fmt(s.es)],['SD',fmt(s.sd)],['Skudd',s.n]].map(([l,v])=>`<div class="tile"><small>${esc(l)}</small><b>${v}</b></div>`).join('')};
+const GR=[['gruppe','Gruppe c–c (mm)'],['avst','Avstand (m)'],['mr','Snittradius (mm)'],['dx','Treffpunkt side (mm, + høyre)',1],['dy','Treffpunkt høyde (mm, + opp)',1]];
+const moa=r=>'Gruppe: '+fmt(stats(r).moa,2)+' MOA';
+
+const V={
+notat(){
+ if(cur)return form();
+ const L=S.entries.filter(e=>!filter||e.profile===filter).sort((a,b)=>b.date.localeCompare(a.date));
+ return `<select id="flt">${opts([['','Vis alle notater'],...S.profiles.map(p=>[p.id,p.name])],filter)}</select>
+ <button class="btn" data-a="new">＋ Legg til ny notatoppføring</button>`+(L.map(e=>{const k=e.info||'ku_type';
+ return `<div class="card" data-a="edit" data-id="${e.id}"><b>${esc(prof(e.profile).name)}</b><div>${nd(e.date)} <span style="color:var(--acc)">${'★'.repeat(e.stars||0)}</span></div><div><span class="mu">${INFO[k]}:</span> ${esc((k==='kr_type'||k==='ku_type'?full(e,k.slice(0,2)):e[k])||'–')}${k==='kr_ladn'&&e[k]?' '+esc(e.kr_ladn_u||'grs'):''}</div></div>`}).join('')||'<p class="mu">Ingen oppføringer ennå.</p>')},
+tabeller(){
+ const L=S.entries.filter(e=>!filter||e.profile===filter).sort((a,b)=>b.date.localeCompare(a.date));
+ const rows=L.flatMap(e=>(e.res&&e.res.length?e.res:[{}]).map(r=>{const s=stats(r);
+  return `<tr data-a="edit" data-id="${e.id}"><td>${nd(e.date)}</td><td>${esc(full(e,'ku'))} ${esc(e.ku_vekt)}</td><td>${esc(full(e,'kr'))}</td><td>${esc(e.kr_ladn)} ${e.kr_ladn?esc(e.kr_ladn_u||'grs'):''}</td><td>${s.avg!=null?fmt(s.avg)+' '+esc(e.pa_v0_u||'m/s'):esc(e.pa_v0||'–')}</td><td>${fmt(s.sd)}</td><td>${fmt(s.es)}</td><td>${fmt(s.moa,2)}</td><td>${esc(r.mr||'–')}</td></tr>`})).join('');
+ return `<select id="flt">${opts([['','Alle våpen'],...S.profiles.map(p=>[p.id,p.name])],filter)}</select>
+ <h2>Dine testresultater</h2><div class="tw"><table><tr><th>Dato</th><th>Kule</th><th>Krutt</th><th>Ladning</th><th>V0</th><th>SD</th><th>ES</th><th>MOA</th><th>Snittradius</th></tr>${rows}</table></div>
+ <h2>Ladedata</h2><p>Appen inneholder ingen ladetabeller. Bruk alltid oppdaterte data fra produsenten:</p>
+ <p class="line"><a href="https://www.vihtavuori.com/reloading-data/" target="_blank" rel="noopener">Vihtavuori ladedata</a></p>`},
+tips(){return `<h2>Sikkerhet ved lading</h2><ul>
+<li>Følg produsentens ladedata for nøyaktig den kombinasjonen du bruker. Start på startladning.</li>
+<li>Øk i små trinn, aldri over maksimum. Stopp ved trykktegn.</li>
+<li>Ha kun én kruttype framme om gangen, og merk eskene.</li>
+<li>Bytter du lot, hylse, tennhette, kule eller COL, må ladningen testes på nytt.</li>
+<li>Kontrollvei ladninger og se ned i alle hylser før kulesetting.</li></ul>`},
+kalk(){return `<h2>Omregning</h2>${[['grs','g',.06479891],['fps','m/s',.3048],['in','mm',25.4]].map(([a,b,f])=>`<div class="line"><input inputmode="decimal" data-c="${f}" placeholder="${a}"><input inputmode="decimal" data-c="${1/f}" placeholder="${b}"></div>`).join('')}
+ <h2>Gruppe → MOA</h2><div class="line"><input id="g" inputmode="decimal" placeholder="Gruppe (mm)"><input id="d" inputmode="decimal" placeholder="Avstand (m)"></div><p id="moa">– MOA</p>`},
+oppsett(){return `<h2>Våpen</h2>${S.profiles.map(p=>`<div class="line"><span>${esc(p.name)}<br><small class="mu">${esc(p.cal)}</small></span><button class="btn alt" style="width:auto" data-a="pedit" data-id="${p.id}">Endre</button><button class="btn alt" style="width:auto" data-a="pdel" data-id="${p.id}">Slett</button></div>`).join('')}
+ <button class="btn alt" data-a="padd">＋ Nytt våpen</button>
+ <div id="skyboks"></div>
+ <h2>Backup</h2><p class="mu">Data lagres på denne enheten, og i skyen hvis du er logget inn. Ta backup jevnlig, f.eks. til iCloud Drive.</p>
+ <button class="btn" data-a="backup">Ta backup</button><button class="btn alt" data-a="csv">Eksporter CSV</button>
+ <label class="btn alt">Gjenopprett fra backup<input type="file" id="imp" accept=".json,application/json" hidden></label>`}};
+
+function form(){
+ return `<div class="line"><span>Vis avanserte innstillinger</span><input type="checkbox" id="adv"${S.adv?' checked':''}></div>
+ <select data-k="profile">${opts([['','Uten våpen'],...S.profiles.map(p=>[p.id,p.name])],cur.profile)}</select>
+ <button class="btn alt" data-a="padd">＋ Nytt våpen</button>
+ <h2>Etikettinfo</h2><div class="row"><label>Dato</label><div class="w"><input type="date" data-k="date" value="${esc(cur.date)}"></div></div>
+ <div class="row"><label>Vis på kortet</label><div class="w"><select data-k="info">${opts(Object.entries(INFO),cur.info)}</select></div></div>
+ <div>${[1,2,3,4,5].map(i=>`<button class="star" data-a="star" data-id="${i}" aria-label="${i} stjerner">${i<=cur.stars?'★':'☆'}</button>`).join('')}</div>
+ ${Object.entries(F).map(([h,f])=>`<h2>${h}</h2>${f.map(field).join('')}`).join('')}
+ <h2>Testskyting</h2>${W.map(field).join('')}
+ <button class="btn alt" data-a="weather">⛅ Hent værdata</button>
+ ${(cur.photos||[]).map((p,i)=>`<img class="ph" src="${esc(p)}" alt="Testbilde"><button class="btn alt" data-a="phdel" data-id="${i}">Fjern bilde</button>`).join('')}
+ <label class="btn alt">📷 Legg til bilde<input type="file" id="photo" accept="image/*" hidden></label>
+ <label class="mu">Testnotater</label><textarea data-k="testnot">${esc(cur.testnot)}</textarea>
+ <h2>Testresultater</h2>${cur.res.map((r,i)=>`<div class="card"><b>Serie ${i+1}</b>
+ <h3>Hastighet per skudd</h3>${shots(r).map((v,j)=>`<div class="line"><label class="mu" style="width:76px;white-space:nowrap">Skudd ${j+1}</label><input data-r="${i}" data-s="${j}" inputmode="decimal" value="${esc(v)}" aria-label="Skudd ${j+1}"></div>`).join('')}
+ <button class="btn alt" data-a="sadd" data-id="${i}">＋ Skudd</button><div class="tiles" id="st${i}">${vstat(r)}</div>
+ <h3>Gruppeanalyse</h3>${GR.map(([k,l,sign])=>`<div class="line"><label class="mu" style="width:46%">${l}</label><input data-r="${i}" data-f="${k}"${sign?'':' inputmode="decimal"'} value="${esc(r[k])}" aria-label="${l}"></div>`).join('')}
+ <div id="moa${i}">${moa(r)}</div><button class="btn alt" data-a="rdel" data-id="${i}">Fjern serie</button></div>`).join('')}
+ <button class="btn alt" data-a="radd">Ny serie</button>
+ <button class="btn" data-a="save">Lagre</button>
+ ${S.entries.some(e=>e.id===cur.id)?'<button class="btn alt" data-a="copy">Kopier som ny</button><button class="btn alt" data-a="del">Slett oppføring</button>':''}
+ <button class="btn alt" data-a="close">Lukk</button>`}
+
+let dirty=false;
+function render(){
+ document.body.classList.toggle('showadv',S.adv);
+ $('#h').innerHTML=`<img src="${ICON}" alt="">`+(cur&&tab==='notat'?'Notatoppføring':'Ladelogg');
+ $('#m').innerHTML=V[tab]();
+ if(tab==='oppsett')Sky.tegn($('#skyboks'));
+ $('#n').innerHTML=[['notat','Notat'],['tabeller','Tabeller'],['tips','Tips'],['kalk','Kalkulator'],['oppsett','Innstillinger']].map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}
+const go=()=>{render();scrollTo(0,0)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const leave=()=>!dirty||confirm('Forkaste ulagrede endringer?');
+function blank(){const p=prof(filter);return{id:uid(),profile:p.id||'',date:today(),stars:0,info:'ku_type',ku_kal:p.cal,res:[],photos:[]}}
+
+async function share(name,text,type){
+ const f=new File([text],name,{type});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click()}
+
+function weather(){
+ const e=cur;
+ if(!navigator.geolocation)return alert('Posisjon er ikke tilgjengelig.');
+ navigator.geolocation.getCurrentPosition(async p=>{try{
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.coords.latitude.toFixed(2)}&longitude=${p.coords.longitude.toFixed(2)}&current=temperature_2m,wind_speed_10m,surface_pressure&wind_speed_unit=ms`);
+  if(!r.ok)throw 0;const c=(await r.json()).current;if(cur!==e)return;
+  Object.assign(e,{temp:String(c.temperature_2m),temp_u:'°C',vind:String(c.wind_speed_10m),vind_u:'m/s',trykk:String(Math.round(c.surface_pressure)),trykk_u:'hPa'});
+  dirty=true;render()}catch(x){alert('Fikk ikke hentet været.')}},()=>alert('Fikk ikke tilgang til posisjon.'),{timeout:10000})}
+
+document.addEventListener('click',async ev=>{
+ const t=ev.target.closest('[data-tab],[data-a]');if(!t)return;
+ if(t.dataset.tab){if(cur&&!leave())return;cur=null;dirty=false;tab=t.dataset.tab;return go()}
+ const a=t.dataset.a,id=t.dataset.id;
+ if(a==='new'){cur=blank();dirty=false;go()}
+ if(a==='edit'){cur=structuredClone(S.entries.find(e=>e.id===id));tab='notat';dirty=false;go()}
+ if(a==='close'&&leave()){cur=null;dirty=false;go()}
+ if(a==='star'){cur.stars=cur.stars==id?0:+id;dirty=true;render()}
+ if(a==='radd'){cur.res.push({avst:'100'});dirty=true;render()}
+ if(a==='sadd'){const r=cur.res[id];r.hast=[...shots(r),''].join(';');dirty=true;render();document.querySelector(`[data-r="${id}"][data-s="${shots(r).length-1}"]`).focus()}
+ if(a==='rdel'&&confirm('Fjerne serien?')){cur.res.splice(+id,1);dirty=true;render()}
+ if(a==='phdel'&&confirm('Fjerne bildet?')){cur.photos.splice(+id,1);dirty=true;render()}
+ if(a==='weather')weather();
+ if(a==='save'){const i=S.entries.findIndex(e=>e.id===cur.id);i<0?S.entries.push(cur):S.entries[i]=cur;if(await persist()){cur=null;dirty=false;go()}}
+ if(a==='copy'){cur={...structuredClone(cur),id:uid(),date:today(),stars:0,res:[],photos:[],testnot:'',temp:'',vind:'',retn:'',trykk:'',pa_v0:'',hy_glod:''};dirty=true;go()}
+ if(a==='del'&&confirm('Slette oppføringen for godt?')){S.entries=S.entries.filter(e=>e.id!==cur.id);await persist();cur=null;dirty=false;go()}
+ if(a==='padd'||a==='pedit'){const p=a==='pedit'?prof(id):{id:uid(),name:'',cal:''};
+  const n=prompt('Navn (kaliber | våpen)',p.name);if(!n)return;const c=prompt('Kaliber',p.cal);if(c===null)return;
+  p.name=n;p.cal=c;if(a==='padd'){S.profiles.push(p);if(cur&&tab==='notat'){cur.profile=p.id;cur.ku_kal=c;dirty=true}}await persist();render()}
+ if(a==='pdel'){if(S.entries.some(e=>e.profile===id))return alert('Våpenet har oppføringer og kan ikke slettes.');
+  if(confirm('Slette våpenet?')){S.profiles=S.profiles.filter(p=>p.id!==id);if(filter===id)filter='';await persist();render()}}
+ if(a==='backup')share(`ladelogg-${today()}.json`,JSON.stringify(S),'application/json');
+ if(a==='csv'){const keys=[...Object.values(F),W].flat().flatMap(([k,l,u])=>Array.isArray(u)?[k,k+'_u']:[k]);
+  const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&num(v)==null)v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  share('ladelogg.csv','\ufeff'+[['dato','våpen',...keys,'stjerner','testnotater','serier'],...S.entries.map(e=>[e.date,prof(e.profile).name,...keys.map(k=>e[k]),e.stars,e.testnot,e.res.map(r=>`hastigheter ${shots(r).filter(Boolean).join(' ')}; `+GR.map(([k,l])=>`${l}: ${r[k]||''}`).join('; ')).join(' | ')])].map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')}
+});
+
+document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;
+ if(d.k&&cur){cur[d.k]=t.value;dirty=true;if(d.k==='pa_v0_u')cur.res.forEach((r,i)=>$('#st'+i).innerHTML=vstat(r));if(d.k==='profile'){cur.ku_kal=prof(t.value).cal;$('[data-k=ku_kal]').value=cur.ku_kal}}
+ if(d.r&&d.s!=null&&cur){const r=cur.res[d.r],a=shots(r);a[d.s]=t.value.replace(/[;\s]/g,'');r.hast=a.join(';');dirty=true;$('#st'+d.r).innerHTML=vstat(r)}
+ if(d.f&&cur){cur.res[d.r][d.f]=t.value;dirty=true;$('#moa'+d.r).textContent=moa(cur.res[d.r])}
+ if(d.c){const o=[...t.parentNode.children].find(x=>x!==t),n=num(t.value);o.value=n==null?'':String(+(n*d.c).toFixed(3)).replace('.',',')}
+ if(t.id==='g'||t.id==='d')$('#moa').textContent=fmt(stats({gruppe:$('#g').value,avst:$('#d').value}).moa,2)+' MOA'});
+
+document.addEventListener('change',async ev=>{const t=ev.target;
+ if(t.id==='hylse'){const v=t.value,own=v==='*';Object.assign(cur,{hy_own:own,hy_prod:own?'':v.replace(/^~/,'')});dirty=true;render()}
+ if(t.id==='rens'){const v=t.value,own=v==='*';Object.assign(cur,{hy_rens_own:own,hy_rens:own?'':v.replace(/^~/,'')});dirty=true;render()}
+ const x=Object.keys(LISTS).find(k=>LISTS[k].id===t.id);if(x){const v=t.value,own=v==='*',[p,n]=own?['','']:v.replace(/^~/,'').split('|');Object.assign(cur,{[x+'_own']:own,[x+'_prod']:p||'',[x+'_type']:n||''});dirty=true;render()}
+ if(t.id==='flt'){filter=t.value;render()}
+ if(t.id==='adv'){S.adv=t.checked;document.body.classList.toggle('showadv',S.adv);persist()}
+ if(t.id==='photo'&&t.files[0]){const e=cur,img=new Image();img.onload=()=>{const s=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);if(cur!==e)return;e.photos.push(c.toDataURL('image/jpeg',.8));dirty=true;render()};img.onerror=()=>alert('Kunne ikke lese bildet.');img.src=URL.createObjectURL(t.files[0])}
+ if(t.id==='imp'&&t.files[0]){try{const d=JSON.parse(await t.files[0].text());
+  const ok=x=>/^[a-z0-9]+$/i.test(x);
+  if(!Array.isArray(d.profiles)||!Array.isArray(d.entries)||!d.profiles.every(p=>ok(p.id))||!d.entries.every(e=>ok(e.id)&&typeof e.date==='string'&&Array.isArray(e.res)))throw 0;
+  if(!confirm(`Erstatte alt med ${d.entries.length} oppføringer fra filen? Er du logget inn på skylagring, kan oppføringer som ikke er i filen, også bli slettet fra skyen.`))return;S=d;filter='';await persist();go()}catch(x){alert('Ugyldig backupfil.')}}});
+
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+(async()=>{try{db=await open();S=await load()||S;lest=true;S.entries.forEach(e=>{if(e.ku_prod==='Norma'&&e.ku_type==='Golden Target')e.ku_type='GTX';if(e.ku_prod==='Lapua'&&e.ku_type==='MaxRange Target')e.ku_type='MaxRT'});S.profiles=S.profiles.filter(p=>!(['p1','p2'].includes(p.id)&&!S.entries.some(e=>e.profile===p.id)));navigator.storage?.persist?.()}catch(e){}render();
+ Sky.start({app:'ladelogg',klar:()=>lest,
+  hent:()=>new Map([...S.profiles.map(p=>['p:'+p.id,p]),...S.entries.map(e=>['e:'+e.id,e])]),
+  async bruk(ny,slett){
+   const ok=v=>v&&/^[a-z0-9]+$/i.test(v.id);
+   for(const[k,L]of[['p','profiles'],['e','entries']]){
+    S[L]=S[L].filter(o=>!slett.includes(k+':'+o.id));
+    for(const[id,v]of ny)if(id[0]===k&&ok(v)&&(k==='p'||Array.isArray(v.res))){const i=S[L].findIndex(o=>o.id===v.id);i<0?S[L].push(v):S[L][i]=v}}
+   await persist();if(!cur)render()}});
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')})();
+</script>
+</body>
+</html>
