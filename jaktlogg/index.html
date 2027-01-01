@@ -84,7 +84,8 @@ const timer=t=>{if(!t.fra||!t.til)return 0;const f=s=>{const[a,b]=s.split(":").m
 const antSett=t=>t.obs.reduce((s,o)=>s+o.ant,0);
 const antFelt=(t,av)=>t.felt.filter(f=>!av||f.av===av).reduce((s,f)=>s+f.ant,0);
 const F={sesong:"",type:"",terreng:"",hund:"",res:"",q:"",sort:"ny"};
-let visning="logg",red=null;
+let visning="logg",red=null,endretSkjema=false;
+const forkast=()=>!endretSkjema||confirm("Forkaste det du har skrevet?");
 
 function filtrert(){
  const q=F.q.toLowerCase();
@@ -206,9 +207,10 @@ async function hentYr(){
   const i=p.data.instant.details,n=p.data.next_1_hours||p.data.next_6_hours||{};
   const kode=n.summary?.symbol_code||"",ned=n.details?.precipitation_amount;
   const tekst=`${himmel(kode,i.cloud_area_fraction)}, ${Math.round(i.air_temperature)} grader, ${vindord(i.wind_speed)} (${Math.round(i.wind_speed)} m/s fra ${retning(i.wind_from_direction)})`+(ned>0?`, ${ned} mm nedbør`:"")+" (Yr-varsel)";
-  const tom=!f.vaer.value.trim();if(tom)f.vaer.value=tekst;
+  if(!f.isConnected)return;
+  const tom=!f.vaer.value.trim();if(tom){f.vaer.value=tekst;endretSkjema=true}
   ut.textContent="Værdata fra MET Norway (Yr), varsel for "+new Date(p.time).toLocaleString("nb",{weekday:"short",hour:"2-digit",minute:"2-digit"})+".";
-  if(!tom){const k=document.createElement("button");k.type="button";k.textContent="Erstatt teksten";k.onclick=()=>{f.vaer.value=tekst;k.remove()};ut.append(" Du har allerede skrevet vær. Varselet er: "+tekst+" ",k)}
+  if(!tom){const k=document.createElement("button");k.type="button";k.textContent="Erstatt teksten";k.onclick=()=>{f.vaer.value=tekst;endretSkjema=true;k.remove()};ut.append(" Du har allerede skrevet vær. Varselet er: "+tekst+" ",k)}
  }catch(e){ut.textContent="Fikk ikke hentet vær. Sjekk nettet og prøv igjen. ("+e.message+")"}
 }
 
@@ -279,24 +281,26 @@ function hentInn(liste){
  const map=new Map(db.turer.map(t=>[t.id,t]));for(const x of liste){map.set(x.id,{...x,endret:Date.now()});delete db.slettet[x.id]}
  db.turer=[...map.values()];db.ulagret=true;lagre();liste.length=0;mer();
 }
-function vis(v){visning=v;if(v!=="mer")ventende=null;if(v!=="ny")red=null;({logg,ny:skjema,stat,mer})[v]();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
+function vis(v){visning=v;endretSkjema=false;if(v!=="mer")ventende=null;if(v!=="ny")red=null;({logg,ny:skjema,stat,mer})[v]();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
 function settPos(n,lat,lon){db.steder[n]={lat:+lat.toFixed(4),lon:+lon.toFixed(4),endret:Date.now()};delete db.stedSlettet?.[n];lagre()}
 
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
- if(d.v){red=null;vis(d.v)}
+ if(d.v){if(forkast()){red=null;vis(d.v)}}
  else if(d.red){red=db.turer.find(t=>t.id===d.red);visning="ny";skjema();scrollTo(0,0)}
  else if(d.slett){if(confirm("Slette denne turen? Det kan ikke angres.")){db.turer=db.turer.filter(t=>t.id!==d.slett);db.slettet[d.slett]=Date.now();db.ulagret=true;lagre();vis("logg")}}
  else if(d.gps){navigator.geolocation.getCurrentPosition(p=>{settPos(d.gps,p.coords.latitude,p.coords.longitude);mer()},()=>alert("Fikk ikke posisjon. Skriv inn koordinatene."))}
  else if(b.id==="yr")hentYr();
- else if(b.id==="avbryt")vis("logg");
+ else if(b.id==="avbryt"){if(forkast())vis("logg")}
  else if(b.id==="eksp")lagreFil("jaktlogg-"+new Date().toLocaleDateString("sv")+".json",JSON.stringify({app:"jaktlogg",versjon:1,...db},null,1),"application/json").then(ok=>{if(ok){db.kopi=Date.now();db.ulagret=false;lagre();if(visning==="logg")logg()}});
- else if(b.id==="flereobs")document.getElementById("obsrader").insertAdjacentHTML("beforeend",obsrad({}));
- else if(b.id==="flere")document.getElementById("felt").insertAdjacentHTML("beforeend",feltrad({}));
+ else if(b.id==="flereobs")endretSkjema=true,document.getElementById("obsrader").insertAdjacentHTML("beforeend",obsrad({}));
+ else if(b.id==="flere")endretSkjema=true,document.getElementById("felt").insertAdjacentHTML("beforeend",feltrad({}));
  else if(b.id==="brukfil")hentInn(ventende.ulike);
  else if(b.id==="hent")hentInn(ventende.slettede);
  else if(b.id==="csv")lagreFil("jaktlogg.csv",csv(),"text/csv");
 });
+for(const type of ["input","change"])document.addEventListener(type,e=>{if(e.target.closest("#sk"))endretSkjema=true});
+addEventListener("beforeunload",e=>{if(endretSkjema)e.preventDefault()});
 document.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;if(f==="statsesong"){statSesong=e.target.value;stat()}else{F[f]=e.target.value;tegnListe()}});
 document.addEventListener("change",async e=>{
  const n=e.target.dataset.pos;
