@@ -194,6 +194,43 @@ def test_slettet_patron_kommer_ikke_tilbake(v):
     assert g.evaluate("JSON.parse(localStorage.getItem('kbS')).p.length") == 1
 
 
+def test_ammunisjonsliste(v):
+    g = v.enhet()
+    v.aapne(g, "skytelogg")
+    hent_inn(g, skytefil())
+    g.click("[data-tab=logg]")
+    g.click("[data-a=ny]")
+    assert g.input_value("[name=akt]") == "Trening", "aktivitet fra forrige skyting"
+    g.fill("[name=skudd]", "5")
+    g.select_option("[name=ammo]", "*")
+    g.fill("[name=ammony]", "Testladning")
+    g.select_option("[name=bruk]", "jakt")
+    g.select_option("[name=lad]", "hjemme")
+    g.click("#f .btn.pri")
+    g.click("[data-a=ny]")
+    assert g.input_value("[name=ammo]") == "", "ammunisjon velges selv"
+    g.select_option("[name=ammo]", "Testladning")
+    g.fill("[name=skudd]", "3")
+    g.click("#f .btn.pri")
+    g.click("[data-tab=vapen]")
+    g.click("details summary")
+    assert "8 skudd" in g.inner_text(".ammo")
+    g.select_option("[data-am=bruk]", "match")
+    g.wait_for_timeout(300)
+    assert g.input_value("[data-am=bruk]") == "match" and g.input_value("[data-am=lad]") == "hjemme"
+    assert g.evaluate("document.documentElement.scrollWidth") <= 390
+    g.screenshot(path="/tmp/rv/ammo.png", full_page=True)
+    g.wait_for_timeout(2500)
+    v.synk(g)
+    b = v.enhet()
+    v.aapne(b, "skytelogg")
+    v.synk(b)
+    l = b.evaluate("JSON.parse(localStorage.getItem('stS'))")
+    a = [p for p in l if p["type"] == "ammo"]
+    assert len(a) == 1 and a[0]["bruk"] == "match" and a[0]["lad"] == "hjemme", a
+    assert sum(int(p["skudd"]) for p in l) == 28
+
+
 if __name__ == "__main__":
     server, url = start_server()
     brutt = 0
