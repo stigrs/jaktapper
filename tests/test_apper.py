@@ -238,6 +238,29 @@ def test_ladenotat_faar_nummer(v):
     assert slettet not in nummer() and "27-03" in nummer(), nummer()
 
 
+def test_sjekkliste_lagres_og_synkes(v):
+    a, b = v.enhet(), v.enhet()
+    v.aapne(a, "jaktlogg")
+    a.click("nav [data-v=liste]")
+    a.check("[data-sjav=v0]")
+    a.click("[data-sj=rediger]")
+    a.fill("[data-sjny=b]", "Testpunkt")
+    a.click("[data-sjleggtil=b]")
+    a.click("[data-sjbort=v1]")
+    a.click("[data-sj=ferdig]")
+    assert a.evaluate("document.documentElement.scrollWidth") <= 390
+    a.screenshot(path="/tmp/rv/sjekk.png")
+    a.wait_for_timeout(2500)
+    v.synk(a)
+    v.aapne(b, "jaktlogg")
+    v.synk(b)
+    b.click("nav [data-v=liste]")
+    assert b.is_checked("[data-sjav=v0]") and b.locator("[data-sjav=v1]").count() == 0 and "Testpunkt" in b.inner_text("#m")
+    b.click("[data-sj=null]")
+    assert not b.is_checked("[data-sjav=v0]")
+    assert b.evaluate("Object.keys(JSON.parse(localStorage.getItem('jaktlogg.v1')).steder).length") == 0
+
+
 if __name__ == "__main__":
     server, url = start_server()
     brutt = 0

@@ -1,2 +1,2 @@
-const APP="jaktlogg",FILER=["manifest.webmanifest", "icon.png"];
+const APP="jaktlogg",FILER=["manifest.webmanifest", "icon.png", "sjekkliste.js"];
 importScripts("../felles/sw.js");

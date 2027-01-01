@@ -42,13 +42,16 @@ main{max-width:520px;padding-left:16px;padding-right:16px}
 h1{font-size:22px}h1 img{width:30px;height:30px}h2{font-size:16px}
 input:not([type=checkbox]):not([type=file]),select,textarea{background:var(--bg);border-radius:6px;min-height:44px}
 button{border-radius:8px;min-height:44px}.kort{border-radius:10px}
-nav button{padding:6px 2px}
+nav button{padding:6px 2px;font-size:13px}
+label.sj,.sj{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:4px;font-size:16px;color:var(--tekst);border-bottom:1px solid var(--linje)}
+.sj input[type=checkbox]{width:22px;height:22px;flex:none}.sj input:checked+span{color:var(--svak);text-decoration:line-through}.sj input:not([type=checkbox]){flex:1}.sj button{flex:none}
 </style>
 <link rel="stylesheet" href="../felles/mal.css">
 </head>
 <body>
 <main id="m"></main>
-<nav id="nav"><button data-v="logg">Logg</button><button data-v="ny">Ny tur</button><button data-v="stat">Statistikk</button><button data-v="mer">Data og steder</button></nav>
+<nav id="nav"><button data-v="logg">Logg</button><button data-v="ny">Ny tur</button><button data-v="stat">Statistikk</button><button data-v="liste">Sjekkliste</button><button data-v="mer">Data og steder</button></nav>
+<script src="sjekkliste.js"></script>
 <script>
 "use strict";
 const NOKKEL="jaktlogg.v1";
@@ -288,6 +291,7 @@ function importer(tekst){
   else if(innhold(lokal)!==innhold(x)){if(x.endret>(lokal.endret||0)){map.set(x.id,x);r.oppdatert++}else r.ulike.push(x)}}
  db.turer=[...map.values()];
  for(const[n,s]of Object.entries(d.steder||{}))if(!db.steder[n]&&isFinite(s.lat)&&isFinite(s.lon))db.steder[n]={lat:+s.lat,lon:+s.lon};
+ for(const[id,v]of Object.entries(d.sjekk||{})){const x=sjekkRens(v);if(x&&x.endret>((db.sjekk||={})[id]?.endret||0))db.sjekk[id]=x}
  lagre();ventende=r;return r;
 }
 function importsvar(){
@@ -300,7 +304,7 @@ function hentInn(liste){
  const map=new Map(db.turer.map(t=>[t.id,t]));for(const x of liste){map.set(x.id,{...x,endret:Date.now()});delete db.slettet[x.id]}
  db.turer=[...map.values()];db.ulagret=true;lagre();liste.length=0;mer();
 }
-function vis(v){visning=v;endretSkjema=false;if(v!=="mer")ventende=null;if(v!=="ny")red=null;({logg,ny:skjema,stat,mer})[v]();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
+function vis(v){visning=v;endretSkjema=false;if(v!=="mer")ventende=null;if(v!=="ny")red=null;({logg,ny:skjema,stat,mer,liste:sjekkVis})[v]();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
 function settPos(n,lat,lon){db.steder[n]={lat:+lat.toFixed(4),lon:+lon.toFixed(4),endret:Date.now()};delete db.stedSlettet?.[n];lagre()}
 
 document.addEventListener("click",e=>{
@@ -348,16 +352,17 @@ try{const g=localStorage.getItem("jaktlogg.sky");if(g){if(!localStorage.getItem(
 window.skyseksjon=()=>{queueMicrotask(()=>Sky.tegn(document.getElementById("skyboks")));return '<div id="skyboks"></div>'};
 window.etterLagring=()=>Sky.endret();
 const lagreDb=()=>localStorage.setItem(NOKKEL,JSON.stringify(db));
-const tegnPaaNytt=()=>{if(document.activeElement?.tagName!=="INPUT"&&(visning==="logg"||visning==="stat"))visning==="logg"?logg():stat()};
+const tegnPaaNytt=()=>{if(visning==="liste"){if(!sjekkRediger)sjekkTegn()}else if(document.activeElement?.tagName!=="INPUT"&&(visning==="logg"||visning==="stat"))visning==="logg"?logg():stat()};
 Sky.start({app:"jaktlogg",klar:()=>true,
- hent:()=>new Map([...db.turer.map(t=>["t:"+t.id,t]),...Object.entries(db.steder).map(([n,v])=>["s:"+n,v])]),
+ hent:()=>new Map([...db.turer.map(t=>["t:"+t.id,t]),...Object.entries(db.steder).map(([n,v])=>["s:"+n,v]),...Object.entries(db.sjekk||{}).map(([id,v])=>["c:"+id,v])]),
  tid:v=>v.endret||0,
  slettede:()=>[...Object.entries(db.slettet).map(([id,t])=>["t:"+id,t]),...Object.entries(db.stedSlettet||{}).map(([n,t])=>["s:"+n,t])],
  bruk(ny,slett){
   const turer=new Map(db.turer.map(t=>[t.id,t]));db.stedSlettet??={};
-  for(const k of slett){const x=k.slice(2);if(k[0]==="t"){turer.delete(x);db.slettet[x]=Date.now()}else{delete db.steder[x];db.stedSlettet[x]=Date.now()}}
+  for(const k of slett){const x=k.slice(2);if(k[0]==="c"){delete db.sjekk?.[x]}else if(k[0]==="t"){turer.delete(x);db.slettet[x]=Date.now()}else{delete db.steder[x];db.stedSlettet[x]=Date.now()}}
   for(const[k,v]of ny){const x=k.slice(2);
-   if(k[0]==="t"){turer.set(x,rens({...v,id:x}));delete db.slettet[x]}
+   if(k[0]==="c"){const c=sjekkRens(v);if(c)(db.sjekk||={})[x]=c}
+   else if(k[0]==="t"){turer.set(x,rens({...v,id:x}));delete db.slettet[x]}
    else if(isFinite(v.lat)&&isFinite(v.lon)){db.steder[x]={lat:+v.lat,lon:+v.lon,endret:v.endret||0};delete db.stedSlettet[x]}}
   db.turer=[...turer.values()];lagreDb();tegnPaaNytt()},
  // Engangsflytting: tar med det den forrige versjonen la i skyen. Gamle skydata blir liggende.
