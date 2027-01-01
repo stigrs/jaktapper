@@ -195,57 +195,47 @@ def test_slettet_patron_kommer_ikke_tilbake(v):
     assert g.evaluate("JSON.parse(localStorage.getItem('kbS')).p.length") == 1
 
 
-def test_ammunisjonsliste(v):
+def test_ammunisjon_velges_fra_kulebane_og_tidligere(v):
     g = v.enhet()
     v.aapne(g, "skytelogg")
     hent_inn(g, skytefil())
-    g.click("[data-tab=logg]")
+    g.evaluate("localStorage.setItem('kbS',JSON.stringify({p:[{id:'p1',name:'Testpatron',cal:'6,5x55'},{id:'p2',name:'Feil kaliber',cal:'.308 Win'}]}))")
+    g.evaluate("const l=JSON.parse(localStorage.getItem('stS'));l.push({id:'ammo-x',type:'ammo',vapen:'v1',dato:'2026-01-01',ammo:'Gammel',skudd:'0'});localStorage.setItem('stS',JSON.stringify(l))")
+    v.aapne(g, "skytelogg")
+    assert not [p for p in g.evaluate("JSON.parse(localStorage.getItem('stS'))") if p["type"] == "ammo"]
     g.click("[data-a=ny]")
-    assert g.input_value("[name=akt]") == "Trening", "aktivitet fra forrige skyting"
+    assert g.locator("[name=ammo] option").all_inner_texts() == ["Velg ammunisjon", "Testpatron", "Annen …"]
+    assert g.locator("[name=merk]").is_visible() and g.locator("[name=bruk], [name=lad]").count() == 0
+    g.select_option("[name=ammo]", "*")
+    g.fill("[name=ammony]", "Egen")
     g.fill("[name=skudd]", "5")
-    g.select_option("[name=ammo]", "*")
-    g.fill("[name=ammony]", "Testladning")
-    g.select_option("[name=bruk]", "jakt")
-    g.select_option("[name=lad]", "hjemme")
     g.click("#f .btn.pri")
     g.click("[data-a=ny]")
-    assert g.input_value("[name=ammo]") == "", "ammunisjon velges selv"
-    g.select_option("[name=ammo]", "Testladning")
-    g.fill("[name=skudd]", "3")
-    g.click("#f .btn.pri")
-    g.click("[data-tab=vapen]")
-    g.click("details summary")
-    assert "8 skudd" in g.inner_text(".ammo")
-    g.select_option("[data-am=bruk]", "match")
-    g.wait_for_timeout(300)
-    assert g.input_value("[data-am=bruk]") == "match" and g.input_value("[data-am=lad]") == "hjemme"
-    assert g.evaluate("document.documentElement.scrollWidth") <= 390
-    g.screenshot(path="/tmp/rv/ammo.png", full_page=True)
-    g.wait_for_timeout(2500)
-    v.synk(g)
-    b = v.enhet()
-    v.aapne(b, "skytelogg")
-    v.synk(b)
-    l = b.evaluate("JSON.parse(localStorage.getItem('stS'))")
-    a = [p for p in l if p["type"] == "ammo"]
-    assert len(a) == 1 and a[0]["bruk"] == "match" and a[0]["lad"] == "hjemme", a
-    assert sum(int(p["skudd"]) for p in l) == 28
+    assert "Egen" in g.locator("[name=ammo] option").all_inner_texts()
 
 
-def test_22_og_hagle_er_alltid_fabrikk(v):
+def test_ladenotat_faar_nummer(v):
     g = v.enhet()
-    v.aapne(g, "skytelogg")
-    g.evaluate("Vapen.leggTil({id:'r22',navn:'Salong',cal:'.22 LR'})")
-    v.aapne(g, "skytelogg")
-    g.click("[data-a=ny]")
-    g.fill("[name=skudd]", "50")
-    g.select_option("[name=akt]", "Trening")
-    g.select_option("[name=ammo]", "*")
-    assert g.locator("[name=lad]").count() == 0 and g.locator("[name=bruk]").count() == 0
-    g.fill("[name=ammony]", "Testpatron")
-    g.click("#f .btn.pri")
-    a = [p for p in g.evaluate("JSON.parse(localStorage.getItem('stS'))") if p["type"] == "ammo"]
-    assert a[0]["lad"] == "fabrikk", a
+    v.aapne(g, "ladelogg")
+
+    def nytt():
+        g.click("[data-a=new]")
+        g.fill("[data-k=date]", "2027-01-02")
+        g.click("[data-a=save]")
+        g.wait_for_timeout(700)
+
+    def nummer():
+        return g.evaluate("new Promise(ok=>{const q=indexedDB.open('ladelogg',1);q.onsuccess=()=>{const r=q.result.transaction('s').objectStore('s').get('state');r.onsuccess=()=>ok(r.result.entries.map(e=>e.nr).sort())}})")
+
+    nytt()
+    nytt()
+    assert nummer() == ["27-01", "27-02"]
+    g.click("[data-a=edit] >> nth=0") if g.locator("[data-a=edit] >> nth=0").is_visible() else (g.click("details.gr >> nth=0 >> summary"), g.click("[data-a=edit] >> nth=0"))
+    slettet = g.inner_text("#m").split("Ladenotat nr. ")[1][:5]
+    g.click("[data-a=del]")
+    g.wait_for_timeout(700)
+    nytt()
+    assert slettet not in nummer() and "27-03" in nummer(), nummer()
 
 
 if __name__ == "__main__":
