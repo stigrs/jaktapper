@@ -321,7 +321,10 @@ function fraRegister(){const reg=Vapen.alle().filter(w=>!Vapen.hagle(w));
  S.r=reg.length?reg.map(tilK):S.r.filter(o=>!Vapen.finn(o.id));
  if(!S.r.length)S.r=[{id:uid(),name:"Rifle 1",cal:"",v:pick(RK),t:{}}];
  for(const o of S.r)sist[o.id]=kopi(o)}
-const store=()=>{tilRegister();try{localStorage.setItem("kbS",JSON.stringify(S))}catch(e){}window.Sky&&Sky.endret()};
+/* patroner og innskytinger som forsvinner mellom to lagringer, er slettet av brukeren */
+let kjent=null;const nokler=()=>new Set([...S.p.map(o=>"p:"+o.id),...Object.keys(S.z).map(q=>"z:"+q)]);
+const meld=()=>{if(!kjent)return;const n=nokler();window.Sky&&Sky.slettet([...kjent].filter(id=>!n.has(id)));kjent=n};
+const store=()=>{meld();tilRegister();try{localStorage.setItem("kbS",JSON.stringify(S))}catch(e){}window.Sky&&Sky.endret()};
 sync=()=>{Object.assign(cur("r").v,pick(RK));Object.assign(cur("p").v,pick(PK));if(S.z[key()])S.z[key()]=pick(ZK);store()};
 chkOff=()=>{if(cur("p").chk){delete cur("p").chk;store();run()}};
 v0ok=()=>{if(cur("p").v0c){delete cur("p").v0c;store();run()}};
@@ -522,7 +525,8 @@ Sky.start({app:"kulebane",klar:()=>true,
   for(const[id,v]of ny){const k=id[0],x=id.slice(2);if(k==="z")S.z[x]=v;else if(k==="r"){if(!urortRifle(v))Vapen.leggTil({...fraK(v),endret:0})}else{const i=S[k].findIndex(o=>o.id===x);i<0?S[k].push(v):S[k][i]=v}}
   fraRegister();
   for(const k of["r","p"]){if(!S[k].length)S[k]=[{id:uid(),name:WORD[k]+" 1",v:pick(KEYS[k]),t:{}}];if(!S[k].some(o=>o.id===S["a"+k]))S["a"+k]=S[k][0].id}
-  try{localStorage.setItem("kbS",JSON.stringify(S))}catch(e){}load(true)}});
+  kjent=nokler();try{localStorage.setItem("kbS",JSON.stringify(S))}catch(e){}load(true)}});
+kjent=nokler();
 Sky.tegn($("skyboks"));
 }
 </script>

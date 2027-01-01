@@ -10,18 +10,20 @@ const metanokkel=(a,k)=>"sky.meta."+a.app+"."+k.projectId+"."+k.uid;
 const stabil=v=>Array.isArray(v)?"["+v.map(x=>stabil(x===undefined?null:x)).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stabil(v[k])).join(",")+"}":JSON.stringify(typeof v==="number"&&!isFinite(v)?null:v);
 const hash=s=>{let x=2166136261,y=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);x=Math.imul(x^c,16777619);y=Math.imul(y,33)^c}return (x>>>0).toString(36)+"-"+(y>>>0).toString(36)+"-"+s.length.toString(36)};
 
+/* Appene melder fra om det brukeren sletter. Bare meldte slettinger går videre til skyen. */
+const slettenokkel=a=>"sky.slettet."+a.app;
+function slettet(ids){if(!a||!ids.length)return;const l=les(slettenokkel(a))||{},naa=Date.now();for(const id of ids)l[id]=naa;skriv(slettenokkel(a),l)}
+
 /* Noterer hva som er endret eller slettet på denne enheten, og når. */
 function merk(a){
  const k=konto();if(!k||!a||!a.klar())return null;
  const mk=metanokkel(a,k);let m=les(mk)||{alt:{},synket:false};
  const lokal=a.hent(),naa=Date.now();
- const levende=Object.keys(m.alt).filter(id=>!m.alt[id].s);
- // Er alt borte på én gang, er lageret tømt: hent ned igjen i stedet for å slette i skyen
- if(levende.length>1&&!levende.some(id=>lokal.has(id)))m={alt:{},synket:false};
  for(const[id,v]of lokal){const h=hash(stabil(v)),x=m.alt[id];if(!x||x.s||x.h!==h)m.alt[id]={h,t:x||m.synket?naa:a.tid?a.tid(v):0}}
- if(!m.synket&&a.slettede)for(const[id,t]of a.slettede())if(!m.alt[id]&&!lokal.has(id))m.alt[id]={s:1,t};
- // Samlinger uten sletting: det som mangler lokalt, hentes ned igjen
- for(const id in m.alt)if(!m.alt[id].s&&!lokal.has(id)){if(a.aldriSlett)delete m.alt[id];else m.alt[id]={s:1,t:naa}}
+ const borte=new Map(a.aldriSlett?[]:[...Object.entries(les(slettenokkel(a))||{}),...(a.slettede?a.slettede():[])]);
+ for(const[id,t]of borte)if(!lokal.has(id)&&!m.alt[id]?.s)m.alt[id]={s:1,t};
+ // Mangler noe uten at det er slettet av brukeren (tømt lager), hentes det ned igjen fra skyen
+ for(const id in m.alt)if(!m.alt[id].s&&!lokal.has(id))delete m.alt[id];
  skriv(mk,m);return{m,lokal,mk};
 }
 
@@ -81,7 +83,7 @@ async function synkEn(t,k,a){
   if(a.flytt)await a.flytt(k.uid,sti=>kall(t,rot(k)+sti));
   const fjern=await liste(t,k,a),hentet=new Map;
   let s=merk(a);if(!s)return false;
-  for(const[id,r]of fjern){const l=s.m.alt[id];if(!r.s&&(!l||r.t>l.t)&&!(l&&!l.s&&l.h===r.h))hentet.set(id,await hentVerdi(t,k,id,r,a))}
+  for(const[id,r]of fjern){const l=s.m.alt[id],ulik=!r.s&&!(l&&!l.s&&l.h===r.h);if(ulik&&(!l||r.t>l.t||(a.flett&&!l.s)))hentet.set(id,await hentVerdi(t,k,id,r,a))}
   // Herfra og til data er lagret: ingen await, så endringer underveis ikke går tapt
   s=merk(a);if(!s||konto()?.uid!==k.uid)return false;
   const{m,lokal,mk}=s,sett_=new Map,slett=[],opp=[];
@@ -89,6 +91,12 @@ async function synkEn(t,k,a){
   for(const id of new Set([...Object.keys(m.alt),...fjern.keys()])){
    const l=m.alt[id],r=fjern.get(id);
    if(!r){if(l)opp.push(id);continue}
+   // Endret begge steder: slå sammen felt for felt
+   if(a.flett&&hentet.has(id)&&lokal.has(id)&&l&&!l.s&&!r.s&&l.h!==r.h){
+    const v=a.flett(lokal.get(id),hentet.get(id)),h=hash(stabil(v));
+    if(h!==l.h)sett_.set(id,v);
+    if(h!==r.h){opp.push(id);m.alt[id]={h,t:Math.max(Date.now(),r.t+1)}}else m.alt[id]={h,t:r.t};
+    continue}
    if(l&&((l.s&&r.s)||(!l.s&&!r.s&&l.h===r.h))){l.t=Math.max(l.t,r.t);continue}
    if(l&&l.t>=r.t){opp.push(id);continue}
    if(r.s){if(lokal.has(id))slett.push(id);m.alt[id]={s:1,t:r.t}}
@@ -158,5 +166,5 @@ function start(adapter){
 async function hentSamling(app,cache={}){const k=konto();if(!k)return null;const t=await token(k),x={app},ut={};
  for(const[id,r]of await liste(t,k,x))if(!r.s)ut[id]=cache[id]&&cache[id].h===r.h?cache[id]:{h:r.h,v:await hentVerdi(t,k,id,r,x)};
  return ut}
-return{start,synk,endret,tegn,hentSamling,ogsaa:x=>ekstra.push(x)};
+return{start,synk,endret,tegn,hentSamling,slettet,ogsaa:x=>ekstra.push(x)};
 })();

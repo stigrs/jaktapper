@@ -8,3 +8,5 @@ Fem apper med felles utseende og skylagring.
 - `jaktlogg/`, `kulebane/`, `ladelogg/`, `gruppeanalyse/`, `skytelogg/`: én app i hver mappe
 
 Ikke legg sikkerhetskopier eller turfiler i repoet.
+
+Kjør testene før du endrer noe felles: `python3 tests/test_apper.py` (krever Playwright).

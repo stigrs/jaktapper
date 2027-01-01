@@ -108,7 +108,7 @@ document.addEventListener("click",ev=>{
  if(a==="rediger")apneSkjema({...S.find(p=>p.id===id)});
  if(a==="avbryt"&&forkast())lukk();
  if(a==="kopi"){apneSkjema({...red,id:uid(),dato:idag(),merk:""});endretSkjema=true}
- if(a==="slett"&&confirm("Slette oppføringen?")){const bort=red.id;if(endre(l=>l.filter(p=>p.id!==bort)))lukk()}
+ if(a==="slett"&&confirm("Slette oppføringen?")){const bort=red.id;Sky.slettet([bort]);if(endre(l=>l.filter(p=>p.id!==bort)))lukk()}
  if(a==="angre"){Vapen.gjenopprett(Vapen.finn(id));tegn()}
  if(a==="csv")csv();
  if(a==="slettv"&&confirm("Slette våpenet? Det fjernes også fra Kulebane og Ladelogg. Skyteloggen beholdes.")){Vapen.slett(id);tegn()}

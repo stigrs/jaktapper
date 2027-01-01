@@ -268,7 +268,7 @@ const tx=async(mode,fn)=>{const db=await idb;return new Promise((ok,no)=>{const 
 let all=[];
 let lest=false;
 const refresh=async()=>{const a=await tx('readonly',o=>o.getAll());all=a;lest=true;history(a.sort((x,y)=>y.t-x.t).map(r=>({id:r.id,data:()=>r})))};
-(async()=>{try{await refresh();col={doc:id=>({set:async v=>{await tx('readwrite',o=>o.put({...v,id}));await refresh();Sky.endret()},delete:async()=>{await tx('readwrite',o=>o.delete(id));await refresh();Sky.endret()}})};
+(async()=>{try{await refresh();col={doc:id=>({set:async v=>{await tx('readwrite',o=>o.put({...v,id}));await refresh();Sky.endret()},delete:async()=>{Sky.slettet([id]);await tx('readwrite',o=>o.delete(id));await refresh();Sky.endret()}})};
 store_={upload:b=>new Promise((ok,no)=>{const f=new FileReader;f.onload=()=>ok({id:f.result});f.onerror=no;f.readAsDataURL(b)}),delete:async()=>{}};navigator.storage?.persist?.();
 Sky.start({app:'gruppeanalyse',klar:()=>lest,hent:()=>new Map(all.map(r=>[r.id,r])),
  async bruk(ny,slett){for(const[,v]of ny)if(valid(v))await tx('readwrite',o=>o.put(v));for(const id of slett)await tx('readwrite',o=>o.delete(id));await refresh()}});Sky.tegn($('skyboks'))}catch(e){hs('Lagring er ikke tilgjengelig i denne nettleseren.')}})();

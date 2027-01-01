@@ -79,7 +79,10 @@ let S={profiles:[],entries:[],adv:true},db,tab='notat',cur=null,filter='';
 const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('ladelogg',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const load=()=>new Promise((ok,no)=>{const r=db.transaction('s').objectStore('s').get('state');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 let lest=false,lesefeil=false;
-function persist(){return new Promise(ok=>{if(!db){alert('Lagring er ikke tilgjengelig i denne nettleseren.');return ok(false)}const t=db.transaction('s','readwrite');t.objectStore('s').put(S,'state');t.oncomplete=()=>{window.Sky&&Sky.endret();ok(true)};t.onerror=t.onabort=()=>{alert('Kunne ikke lagre. Ta backup og sjekk ledig plass.');ok(false)}})}
+/* det som forsvinner mellom to lagringer, er slettet av brukeren */
+let kjent=null;const nokler=()=>new Set([...S.profiles.map(p=>'p:'+p.id),...S.entries.map(e=>'e:'+e.id)]);
+const meld=()=>{if(!kjent)return;const n=nokler();window.Sky&&Sky.slettet([...kjent].filter(id=>!n.has(id)));kjent=n};
+function persist(){meld();return new Promise(ok=>{if(!db){alert('Lagring er ikke tilgjengelig i denne nettleseren.');return ok(false)}const t=db.transaction('s','readwrite');t.objectStore('s').put(S,'state');t.oncomplete=()=>{window.Sky&&Sky.endret();ok(true)};t.onerror=t.onabort=()=>{alert('Kunne ikke lagre. Ta backup og sjekk ledig plass.');ok(false)}})}
 
 /* Skjemadefinisjon: [nøkkel, ledetekst, enheter, avansert, valg] */
 const F={
@@ -317,7 +320,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;
   if(!confirm(`Erstatte alt med ${d.entries.length} oppføringer fra filen? Er du logget inn på skylagring, kan oppføringer som ikke er i filen, også bli slettet fra skyen.`))return;for(const p of d.profiles)Vapen.gjenopprett((Array.isArray(d.vapen)&&d.vapen.find(w=>w&&w.id===p.id))||{id:p.id,navn:p.name,cal:p.cal});Krutt.hentInn(d.krutt);delete d.vapen;delete d.krutt;S=d;filter='';projiser();await persist();go()}catch(x){alert('Ugyldig backupfil.')}}});
 
 addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
-(async()=>{try{db=await open();S=await load()||S;lest=true}catch(e){db=null;lesefeil=true}
+(async()=>{try{db=await open();S=await load()||S;lest=true;kjent=nokler()}catch(e){db=null;lesefeil=true}
  if(lest)try{S.entries.forEach(e=>{if(e.ku_prod==='Norma'&&e.ku_type==='Golden Target')e.ku_type='GTX';if(e.ku_prod==='Lapua'&&e.ku_type==='MaxRange Target')e.ku_type='MaxRT'});S.profiles=S.profiles.filter(p=>!(['p1','p2'].includes(p.id)&&!S.entries.some(e=>e.profile===p.id)));navigator.storage?.persist?.()
  S.profiles.forEach(tilRegister);S.entries.forEach(e=>{if(e.ku_kal==='6,5x55 SE')e.ku_kal='6,5x55'});projiser()}catch(e){}render();
  Krutt.vedTegning(()=>{if(!cur&&tab==='kalk')render()});
@@ -329,7 +332,7 @@ addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
    for(const[id,v]of ny)if(id[0]==='p'&&ok(v))tilRegister(v);
    S.entries=S.entries.filter(o=>!slett.includes('e:'+o.id));
    for(const[id,v]of ny)if(id[0]==='e'&&ok(v)&&Array.isArray(v.res)){const i=S.entries.findIndex(o=>o.id===v.id);i<0?S.entries.push(v):S.entries[i]=v}
-   projiser();await persist();if(!cur)render()}});
+   for(const id of slett)kjent?.delete(id);projiser();await persist();if(!cur)render()}});
  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')})();
 </script>
 </body>

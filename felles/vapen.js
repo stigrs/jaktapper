@@ -10,9 +10,18 @@ const kanLades=w=>!hagle(w)&&!/^\.(17|22 (LR|WMR|Short))/.test(w?.cal||"");
 const les=()=>{try{const a=JSON.parse(localStorage.getItem(NOKKEL));return Array.isArray(a)?a:[]}catch(e){return[]}};
 const skriv=a=>{try{localStorage.setItem(NOKKEL,JSON.stringify(a))}catch(e){alert("Kunne ikke lagre våpenet.")}};
 const gyldig=w=>!!w&&typeof w.id==="string"&&/^[a-z0-9]+$/i.test(w.id);
+/* ft holder tidspunktet hvert felt sist ble endret; "_" gjelder felt som aldri er endret */
+const FELT=[...TEKST,...TALL,"slettet"];
+const tid=(w,k)=>w.ft?w.ft[k]??w.ft._??0:w.endret||0;
+function merket(gml,ny,naa){const ft={...(gml.ft||{_:gml.endret||0})};for(const k of FELT)if((gml[k]??"")!==(ny[k]??""))ft[k]=naa;return{...ny,ft,endret:naa}}
+/* to versjoner av samme våpen: nyeste verdi vinner for hvert felt */
+function flett(a,b){const x={id:a.id,endret:Math.max(a.endret||0,b.endret||0),ft:{_:0}};
+ for(const k of FELT){const v=tid(a,k)>tid(b,k)?a:b;if(v[k]!=null&&v[k]!=="")x[k]=v[k];x.ft[k]=tid(v,k)}
+ return rens(x)}
 function rens(w){const x={id:w.id,endret:+w.endret||0};
  for(const k of TEKST)if(w[k]!=null&&w[k]!=="")x[k]=String(w[k]);
  for(const k of TALL)if(w[k]!=null&&w[k]!==""&&isFinite(w[k]))x[k]=+w[k];
+ if(w.ft&&typeof w.ft==="object")x.ft=Object.fromEntries(Object.entries(w.ft).filter(([k,t])=>(k==="_"||FELT.includes(k))&&isFinite(t)).map(([k,t])=>[k,+t]));
  if(x.cal)x.cal=kal(x.cal);if(x.navn)x.navn=x.navn.replace("6,5x55 SE","6,5x55");if(w.slettet)x.slettet=+w.slettet;return x}
 const finn=id=>les().find(w=>w.id===id);
 const alle=medSlettede=>les().filter(w=>medSlettede||!w.slettet);
@@ -22,14 +31,14 @@ const varsle=()=>window.Sky&&Sky.endret();
 function leggTil(w){if(!gyldig(w)||finn(w.id))return;sett(w);varsle()}
 /* endrer bare feltene som er oppgitt */
 function oppdater(id,felt){const w=finn(id);if(!w)return;const n=rens({...w,...felt,endret:w.endret});
- if(JSON.stringify(n)===JSON.stringify(rens(w)))return;sett({...n,endret:Date.now()});varsle()}
+ if(JSON.stringify(n)===JSON.stringify(rens(w)))return;sett(merket(w,n,Date.now()));varsle()}
 /* fra sikkerhetskopi: tar også tilbake slettede våpen */
-function gjenopprett(w){if(!gyldig(w))return;sett({...finn(w.id),...rens(w),slettet:0,endret:Date.now()});varsle()}
+function gjenopprett(w){if(!gyldig(w))return;const gml=finn(w.id),ny=rens({...gml,...rens(w),ft:undefined,slettet:0});sett(merket(gml||{},ny,Date.now()));varsle()}
 function slett(id){oppdater(id,{slettet:Date.now()})}
 
 const lyttere=[];
 window.Sky&&Sky.ogsaa&&Sky.ogsaa({app:"vapen",klar:()=>true,aldriSlett:true,
- hent:()=>new Map(les().map(w=>[w.id,w])),tid:w=>w.endret||0,
+ hent:()=>new Map(les().map(w=>[w.id,w])),tid:w=>w.endret||0,flett,
  bruk(ny){for(const[id,w]of ny)if(gyldig(w)&&w.id===id)sett(w);lyttere.forEach(f=>f())}});
 
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
