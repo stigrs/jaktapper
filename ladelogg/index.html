@@ -64,7 +64,7 @@ table.lt th:first-child,table.lt td:first-child{width:40%;text-align:left;paddin
 <main id="m"></main>
 <nav id="n"></nav>
 <script src="../felles/sky.js"></script>
-<script src="../felles/vapen.js"></script>
+<script src="../felles/vapen.js"></script><script src="krutt.js"></script>
 <script>
 const ICON='data:image/png;base64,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';
 const $=s=>document.querySelector(s);
@@ -209,7 +209,7 @@ tips(){return `<h2>Sikkerhet ved lading</h2><ul>
 <li>Ha kun én kruttype framme om gangen, og merk eskene.</li>
 <li>Bytter du lot, hylse, tennhette, kule eller COL, må ladningen testes på nytt.</li>
 <li>Kontrollvei ladninger og se ned i alle hylser før kulesetting.</li></ul>`},
-kalk(){return `<h2>Omregning</h2>${[['grs','g',.06479891],['fps','m/s',.3048],['in','mm',25.4]].map(([a,b,f])=>`<div class="line"><input inputmode="decimal" data-c="${f}" placeholder="${a}"><input inputmode="decimal" data-c="${1/f}" placeholder="${b}"></div>`).join('')}
+kalk(){if(Krutt.redigerer())return Krutt.html();return `${Krutt.html()}<h2>Omregning</h2>${[['grs','g',.06479891],['fps','m/s',.3048],['in','mm',25.4]].map(([a,b,f])=>`<div class="line"><input inputmode="decimal" data-c="${f}" placeholder="${a}"><input inputmode="decimal" data-c="${1/f}" placeholder="${b}"></div>`).join('')}
  <h2>Gruppe → MOA</h2><div class="line"><input id="g" inputmode="decimal" placeholder="Gruppe (mm)"><input id="d" inputmode="decimal" placeholder="Avstand (m)"></div><p id="moa">– MOA</p>`},
 oppsett(){return `<h2>Våpen</h2>${S.profiles.map(p=>`<div class="line"><span>${esc(p.name)}<br><small class="mu">${esc(p.cal)}</small></span><button class="btn alt" style="width:auto" data-a="pedit" data-id="${p.id}">Endre</button><button class="btn alt" style="width:auto" data-a="pdel" data-id="${p.id}">Slett</button></div>`).join('')}
  <button class="btn alt" data-a="padd">＋ Nytt våpen</button>
@@ -270,7 +270,7 @@ function weather(){
 
 document.addEventListener('click',async ev=>{
  const t=ev.target.closest('[data-tab],[data-a]');if(!t)return;
- if(t.dataset.tab){if(cur&&!leave())return;cur=null;dirty=false;tab=t.dataset.tab;return go()}
+ if(t.dataset.tab){if(cur&&!leave())return;if(Krutt.redigerer()&&!confirm('Forkaste kruttdataene du skriver inn?'))return;Krutt.avbryt();cur=null;dirty=false;tab=t.dataset.tab;return go()}
  const a=t.dataset.a,id=t.dataset.id;
  if(a==='new'){cur=blank();dirty=false;go()}
  if(a==='edit'){cur=structuredClone(S.entries.find(e=>e.id===id));tab='notat';dirty=false;go()}
@@ -287,7 +287,7 @@ document.addEventListener('click',async ev=>{
  if(a==='padd'||a==='pedit')weapon(a==='pedit'?id:null);
  if(a==='pdel'){if(S.entries.some(e=>e.profile===id))return alert('Våpenet har oppføringer og kan ikke slettes.');
   if(confirm('Slette våpenet? Det fjernes også fra Kulebane.')){Vapen.slett(id);projiser();if(filter===id)filter='';await persist();render()}}
- if(a==='backup')share(`ladelogg-${today()}.json`,JSON.stringify({...S,vapen:S.profiles.map(p=>Vapen.finn(p.id)).filter(Boolean)}),'application/json');
+ if(a==='backup')share(`ladelogg-${today()}.json`,JSON.stringify({...S,krutt:Krutt.alle(),vapen:S.profiles.map(p=>Vapen.finn(p.id)).filter(Boolean)}),'application/json');
  if(a==='csv'){const keys=[...Object.values(F),W].flat().flatMap(([k,l,u])=>Array.isArray(u)?[k,k+'_u']:[k]);
   const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&num(v)==null)v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
   share('ladelogg.csv','\ufeff'+[['dato','våpen',...keys,'stjerner','testnotater','serier'],...S.entries.map(e=>[e.date,prof(e.profile).name,...keys.map(k=>e[k]),e.stars,e.testnot,e.res.map(r=>`hastigheter ${shots(r).filter(Boolean).join(' ')}; `+GR.map(([k,l])=>`${l}: ${r[k]||''}`).join('; ')).join(' | ')])].map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')}
@@ -314,12 +314,13 @@ document.addEventListener('change',async ev=>{const t=ev.target;
  if(t.id==='imp'&&t.files[0]){try{const d=JSON.parse(await t.files[0].text());
   const ok=x=>/^[a-z0-9]+$/i.test(x);
   if(!Array.isArray(d.profiles)||!Array.isArray(d.entries)||!d.profiles.every(p=>ok(p.id))||!d.entries.every(e=>ok(e.id)&&typeof e.date==='string'&&Array.isArray(e.res)))throw 0;
-  if(!confirm(`Erstatte alt med ${d.entries.length} oppføringer fra filen? Er du logget inn på skylagring, kan oppføringer som ikke er i filen, også bli slettet fra skyen.`))return;for(const p of d.profiles)Vapen.gjenopprett((Array.isArray(d.vapen)&&d.vapen.find(w=>w&&w.id===p.id))||{id:p.id,navn:p.name,cal:p.cal});delete d.vapen;S=d;filter='';projiser();await persist();go()}catch(x){alert('Ugyldig backupfil.')}}});
+  if(!confirm(`Erstatte alt med ${d.entries.length} oppføringer fra filen? Er du logget inn på skylagring, kan oppføringer som ikke er i filen, også bli slettet fra skyen.`))return;for(const p of d.profiles)Vapen.gjenopprett((Array.isArray(d.vapen)&&d.vapen.find(w=>w&&w.id===p.id))||{id:p.id,navn:p.name,cal:p.cal});Krutt.hentInn(d.krutt);delete d.vapen;delete d.krutt;S=d;filter='';projiser();await persist();go()}catch(x){alert('Ugyldig backupfil.')}}});
 
 addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
 (async()=>{try{db=await open();S=await load()||S;lest=true}catch(e){db=null;lesefeil=true}
  if(lest)try{S.entries.forEach(e=>{if(e.ku_prod==='Norma'&&e.ku_type==='Golden Target')e.ku_type='GTX';if(e.ku_prod==='Lapua'&&e.ku_type==='MaxRange Target')e.ku_type='MaxRT'});S.profiles=S.profiles.filter(p=>!(['p1','p2'].includes(p.id)&&!S.entries.some(e=>e.profile===p.id)));navigator.storage?.persist?.()
  S.profiles.forEach(tilRegister);S.entries.forEach(e=>{if(e.ku_kal==='6,5x55 SE')e.ku_kal='6,5x55'});projiser()}catch(e){}render();
+ Krutt.vedTegning(()=>{if(!cur&&tab==='kalk')render()});
  Vapen.vedEndring(()=>{projiser();persist();if(!cur)render()});
  Sky.start({app:'ladelogg',klar:()=>lest,
   hent:()=>new Map([...S.profiles.map(p=>['p:'+p.id,p]),...S.entries.map(e=>['e:'+e.id,e])]),

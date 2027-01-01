@@ -1,2 +1,2 @@
-const APP="ladelogg",FILER=["manifest.json", "icon.png"];
+const APP="ladelogg",FILER=["krutt.js","manifest.json", "icon.png"];
 importScripts("../felles/sw.js");
