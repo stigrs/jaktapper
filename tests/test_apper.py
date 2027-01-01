@@ -1,6 +1,6 @@
 """Tester appene i Chromium mot en etterlignet Firebase. Kjør: python3 tests/test_apper.py
 Krever Playwright (pip install playwright && playwright install chromium). Bruker bare oppdiktede data."""
-import functools, http.server, json, pathlib, re, socketserver, sys, tempfile, threading, traceback
+import base64, functools, http.server, json, pathlib, re, socketserver, sys, tempfile, threading, traceback
 from urllib.parse import unquote, urlparse
 from playwright.sync_api import sync_playwright
 
@@ -261,6 +261,48 @@ def test_sjekkliste_lagres_og_synkes(v):
     b.click("[data-sj=null]")
     assert not b.is_checked("[data-sjav=v0]")
     assert b.evaluate("Object.keys(JSON.parse(localStorage.getItem('jaktlogg.v1')).steder).length") == 0
+
+
+def test_skuddplass_og_bilde_synkes(v):
+    a, b = v.enhet(), v.enhet()
+    a.context.grant_permissions(["geolocation"])
+    a.context.set_geolocation({"latitude": 60.0, "longitude": 10.0})
+    v.aapne(a, "jaktlogg")
+    a.click("nav [data-v=ny]")
+    a.fill("#type", "Post")
+    a.fill("#terreng", "Testskogen")
+    a.click("summary:has-text('Skuddplass')")
+    a.click("[data-sokny]")
+    a.click("[data-sokgps=skudd]")
+    a.wait_for_timeout(700)
+    a.fill("[data-sokpos=funn]", "60.001, 10.0")
+    a.locator("[data-sokpos=funn]").press("Tab")
+    a.select_option("[data-sok=utfall]", "Funnet")
+    a.click("summary:has-text('Bilder')")
+    # stort bilde med mye støy, så det må deles i flere deler i skyen
+    png = a.evaluate("(()=>{const c=document.createElement('canvas');c.width=2000;c.height=1500;const x=c.getContext('2d'),d=x.createImageData(2000,1500);for(let i=0;i<d.data.length;i++)d.data[i]=i%4==3?255:Math.random()*256;x.putImageData(d,0,0);return c.toDataURL('image/png').split(',')[1]})()")
+    a.set_input_files("#bildefil", {"name": "x.png", "mimeType": "image/png", "buffer": base64.b64decode(png)})
+    a.wait_for_selector("#bildefelt img")
+    assert a.evaluate("document.documentElement.scrollWidth") <= 390
+    a.screenshot(path="/tmp/rv/sok.png", full_page=True)
+    a.click("#sk .prim")
+    a.wait_for_timeout(4000)
+    v.synk(a)
+    assert len(v.levende("jaktbilder")) == 1, v.sky.keys()
+    v.aapne(b, "jaktlogg")
+    v.synk(b)
+    b.wait_for_timeout(1500)
+    t = b.evaluate("JSON.parse(localStorage.getItem('jaktlogg.v1')).turer[0]")
+    assert t["sok"][0]["utfall"] == "Funnet" and t["sok"][0]["skudd"]["lat"] == 60, t
+    b.click("details.tur > summary")
+    assert "111 m" in b.inner_text("details.tur") and b.locator("details.tur .bilder img").count() == 1
+    b.click("[data-slett]")
+    b.wait_for_timeout(4000)
+    v.synk(b)
+    v.synk(a)
+    a.wait_for_timeout(1500)
+    assert v.levende("jaktbilder") == []
+    assert a.evaluate("bilder.size") == 0
 
 
 if __name__ == "__main__":

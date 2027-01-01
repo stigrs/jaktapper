@@ -43,6 +43,9 @@ h1{font-size:22px}h1 img{width:30px;height:30px}h2{font-size:16px}
 input:not([type=checkbox]):not([type=file]),select,textarea{background:var(--bg);border-radius:6px;min-height:44px}
 button{border-radius:8px;min-height:44px}.kort{border-radius:10px}
 nav button{padding:6px 2px}
+.bilder{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.bilder figure{margin:0;width:calc(50% - 4px)}.bilder img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.bilder button{width:100%;margin-top:4px}
+.stor{position:fixed;inset:0;z-index:20;background:#000;display:flex;align-items:center;justify-content:center}.stor img{max-width:100%;max-height:100%}
+.sokpos{display:grid;gap:6px}.sokpos button{width:100%}
 label.sj,.sj{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:4px;font-size:16px;color:var(--tekst);border-bottom:1px solid var(--linje)}
 .sj input[type=checkbox]{width:22px;height:22px;flex:none}.sj input:checked+span{color:var(--svak);text-decoration:line-through}.sj input:not([type=checkbox]){flex:1}.sj button{flex:none}
 </style>
@@ -52,6 +55,7 @@ label.sj,.sj{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;p
 <main id="m"></main>
 <nav id="nav"><button data-v="logg">Logg</button><button data-v="ny">Ny tur</button><button data-v="stat">Statistikk</button><button data-v="mer">Mer</button></nav>
 <script src="sjekkliste.js"></script>
+<script src="sok.js"></script>
 <script>
 "use strict";
 const NOKKEL="jaktlogg.v1";
@@ -114,7 +118,7 @@ function kort(t){
  const rad=(n,v)=>v?`<dt>${n}</dt><dd>${h(v)}</dd>`:"";
  const merke=antFelt(t,"meg")?'<span class="felt">Skutt</span>':antFelt(t,"laget")?'<span class="svak">Skutt av laget</span>':antSett(t)?'<span class="svak">Vilt sett</span>':"";
  return `<details class="kort tur"><summary><b>${dato(t.dato)}</b> · ${h(t.type)} ${merke}<div class="svak">${h(t.terreng)}${t.post?", "+h(t.post):""}</div></summary>
- <dl>${rad("Tid",naar(t))}${rad("Vær",t.vaer)}${rad("Sett",t.sett||vilt(t.obs))}${rad("Skutt",t.skutt||vilt(t.felt))}${rad("Hund",t.hund)}${rad("Skuddsituasjon",t.skudd)}${rad("Våpen og ammunisjon",t.vaapen)}${rad("Merknader",t.merk)}</dl>
+ <dl>${rad("Tid",naar(t))}${rad("Vær",t.vaer)}${rad("Sett",t.sett||vilt(t.obs))}${rad("Skutt",t.skutt||vilt(t.felt))}${rad("Hund",t.hund)}${rad("Skuddsituasjon",t.skudd)}${rad("Våpen og ammunisjon",t.vaapen)}${rad("Merknader",t.merk)}</dl>${sokKort(t)}
  <div class="kn"><button data-red="${h(t.id)}">Rediger</button><button data-slett="${h(t.id)}">Slett</button></div></details>`;
 }
 const MND=["Januar","Februar","Mars","April","Mai","Juni","Juli","August","September","Oktober","November","Desember"];
@@ -180,7 +184,7 @@ function skjema(){
  ${ta("sett","Sett (beskrivelse)")}<div id="obsrader">${(t.obs.length?t.obs:[{}]).map(obsrad).join("")}</div><div class="kn"><button type="button" id="flereobs">Legg til sett art</button></div>
  ${ta("skutt","Skutt (beskrivelse)")}
  <div id="felt">${(t.felt.length?t.felt:[{}]).map(feltrad).join("")}</div><div class="kn"><button type="button" id="flere">Legg til skutt art</button></div>
- ${ta("skudd","Skuddsituasjon")}${inp("vaapen","Våpen og ammunisjon","text",1)}${ta("merk","Merknader")}
+ ${ta("skudd","Skuddsituasjon")}${sokSkjema(t)}${inp("vaapen","Våpen og ammunisjon","text",1)}${ta("merk","Merknader")}
  <p class="felt" id="varsel" role="alert"></p><div class="kn"><button class="prim">Lagre</button><button type="button" id="avbryt">Avbryt</button></div></form>`;
 }
 function lesSkjema(form){
@@ -191,6 +195,7 @@ function lesSkjema(form){
  const les=p=>a(p+"art").map((v,i)=>{const navn=v==="__annet"?art(a(p+"annet")[i]):v,n=a(p+"ant")[i];return {i,art:navn||"Ukjent",ant:n===""?(navn?1:0):+n,kj:a(p+"kj")[i]}}).filter(x=>x.ant>0);
  t.obs=les("o").map(({i,...x})=>x);
  t.felt=les("f").map(({i,...x})=>({...x,av:a("fav")[i],vekt:a("fvekt")[i]?+a("fvekt")[i]:null,kl:a("fkl")[i]}));
+ const sok=sokRens(utkast.sok);if(sok.length)t.sok=sok;
  return t;
 }
 
@@ -276,13 +281,14 @@ async function lagreFil(navn,tekst,type){
 function csv(){
  const k=[["Dato","dato"],["Morgen/kveld","tid"],["Fra","fra"],["Til","til"],["Type jakt","type"],["Hund","hund"],["Terreng","terreng"],["Post","post"],["Vær","vaer"],["Sett","sett"],["Skutt","skutt"],["Skuddsituasjon","skudd"],["Våpen og ammunisjon","vaapen"],["Merknader","merk"]].map(([n,x])=>[n,t=>t[x]]);
  const sum=(t,av)=>t.felt.filter(f=>f.av===av).map(f=>artnavn(f)+" "+f.ant).join(", ");
- k.push(["Antall sett",t=>vilt(t.obs)],["Skutt av meg",t=>sum(t,"meg")],["Skutt av laget",t=>sum(t,"laget")],
+ k.push(["Skuddplass og ettersøk",t=>sokRens(t.sok).map(sokTekst).join(" | ")],["Antall sett",t=>vilt(t.obs)],["Skutt av meg",t=>sum(t,"meg")],["Skutt av laget",t=>sum(t,"laget")],
   ["Slaktevekt (kg)",t=>t.felt.filter(f=>f.vekt).map(f=>f.art+" "+String(f.vekt).replace(".",",")).join(", ")],["Skutt kl",t=>t.felt.map(f=>f.kl).filter(Boolean).join(", ")]);
  const c=v=>{let s=String(v??"");if(/^[=+@]/.test(s)||/^-\D/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  return "\ufeff"+[k.map(x=>c(x[0])).join(";"),...db.turer.map(t=>k.map(x=>c(x[1](t))).join(";"))].join("\r\n");
 }
 function rens(t){
  const x={obs:[],felt:[],endret:+t.endret||0};for(const k of ["id","dato","tid","fra","til","type","hund","terreng","post","vaer","sett","skutt","skudd","vaapen","merk"])x[k]=String(t[k]??"");
+ const sok=sokRens(t.sok);if(sok.length)x.sok=sok;
  x.obs=(t.obs||[]).map(o=>({art:String(o.art),ant:+o.ant||0,kj:o.kj===undefined?undefined:String(o.kj)}));x.felt=(t.felt||[]).map(f=>({art:String(f.art),ant:+f.ant||0,av:f.av==="laget"?"laget":"meg",vekt:f.vekt?+f.vekt:null,kl:String(f.kl||""),kj:f.kj===undefined?undefined:String(f.kj)}));return oppgrader(x);
 }
 const innhold=t=>JSON.stringify({...rens(t),endret:0});
@@ -297,6 +303,7 @@ function importer(tekst){
  db.turer=[...map.values()];
  for(const[n,s]of Object.entries(d.steder||{}))if(!db.steder[n]&&isFinite(s.lat)&&isFinite(s.lon))db.steder[n]={lat:+s.lat,lon:+s.lon};
  for(const[id,v]of Object.entries(d.sjekk||{})){const x=sjekkRens(v);if(x&&x.endret>((db.sjekk||={})[id]?.endret||0))db.sjekk[id]=x}
+ bildeImport(d.bilder).then(()=>{if(visning==="logg")logg()}).catch(()=>alert("Kunne ikke hente bildene fra filen."));
  lagre();ventende=r;return r;
 }
 function importsvar(){
@@ -316,11 +323,11 @@ document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.v){if(forkast()){red=null;vis(d.v)}}
  else if(d.red){red=db.turer.find(t=>t.id===d.red);visning="ny";skjema();scrollTo(0,0)}
- else if(d.slett){if(confirm("Slette denne turen? Det kan ikke angres.")){db.turer=db.turer.filter(t=>t.id!==d.slett);db.slettet[d.slett]=Date.now();db.ulagret=true;lagre();vis("logg")}}
+ else if(d.slett){if(confirm("Slette denne turen? Det kan ikke angres.")){db.turer=db.turer.filter(t=>t.id!==d.slett);db.slettet[d.slett]=Date.now();db.ulagret=true;lagre();bildeSlettTur(d.slett);vis("logg")}}
  else if(d.gps){navigator.geolocation.getCurrentPosition(p=>{settPos(d.gps,p.coords.latitude,p.coords.longitude);mer()},()=>alert("Fikk ikke posisjon. Skriv inn koordinatene."))}
  else if(b.id==="yr")hentYr();
  else if(b.id==="avbryt"){if(forkast())vis("logg")}
- else if(b.id==="eksp")lagreFil("jaktlogg-"+new Date().toLocaleDateString("sv")+".json",JSON.stringify({app:"jaktlogg",versjon:1,...db},null,1),"application/json").then(ok=>{if(ok){db.kopi=Date.now();db.ulagret=false;lagre();if(visning==="logg")logg()}});
+ else if(b.id==="eksp")lagreFil("jaktlogg-"+new Date().toLocaleDateString("sv")+".json",JSON.stringify({app:"jaktlogg",versjon:1,...db,bilder:[...bilder.values()]},null,1),"application/json").then(ok=>{if(ok){db.kopi=Date.now();db.ulagret=false;lagre();if(visning==="logg")logg()}});
  else if(b.id==="flereobs")endretSkjema=true,document.getElementById("obsrader").insertAdjacentHTML("beforeend",obsrad({}));
  else if(b.id==="flere")endretSkjema=true,document.getElementById("felt").insertAdjacentHTML("beforeend",feltrad({}));
  else if(b.id==="brukfil")hentInn(ventende.ulike);
@@ -344,9 +351,11 @@ document.addEventListener("submit",e=>{
  const v=document.getElementById("varsel");
  if(mangler.length&&v.dataset.vist!==mangler.join()){v.dataset.vist=mangler.join();v.textContent="Du har skrevet tekst under "+mangler.join(" og ")+", men ikke antall. Det telles ikke i statistikken. Fyll inn antall, eller trykk Lagre igjen.";return}
  const i=db.turer.findIndex(x=>x.id===t.id);if(i<0)db.turer.push(t);else db.turer[i]=t;
- db.ulagret=true;lagre();nullstill();apne[gruppenavn(t)]=true;vis("logg");
+ db.ulagret=true;lagre();nullstill();apne[gruppenavn(t)]=true;
+ sokLagre(t.id).then(()=>{if(visning==="logg")logg()});vis("logg");
 });
 vis("logg");
+bildeKlar.then(()=>{if(visning==="logg")logg()});
 navigator.storage?.persist?.();
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 </script>
@@ -358,6 +367,10 @@ window.skyseksjon=()=>{queueMicrotask(()=>Sky.tegn(document.getElementById("skyb
 window.etterLagring=()=>Sky.endret();
 const lagreDb=()=>localStorage.setItem(NOKKEL,JSON.stringify(db));
 const tegnPaaNytt=()=>{if(visning==="liste"){if(!sjekkRediger)sjekkTegn()}else if(document.activeElement?.tagName!=="INPUT"&&(visning==="logg"||visning==="stat"))visning==="logg"?logg():stat()};
+/* bildene synkes for seg, og først når de er lest inn */
+bildeKlar.then(ok=>{if(!ok)return;Sky.ogsaa({app:"jaktbilder",klar:()=>true,hent:()=>new Map(bilder),tid:b=>b.endret,
+ slettede:()=>Object.entries(db.bildeSlettet||{}),
+ async bruk(ny,slett){await bildeSkriv([...ny.values()].map(bildeRens).filter(Boolean),slett);tegnPaaNytt()}});Sky.synk()});
 Sky.start({app:"jaktlogg",klar:()=>true,
  hent:()=>new Map([...db.turer.map(t=>["t:"+t.id,t]),...Object.entries(db.steder).map(([n,v])=>["s:"+n,v]),...Object.entries(db.sjekk||{}).map(([id,v])=>["c:"+id,v])]),
  tid:v=>v.endret||0,
