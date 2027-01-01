@@ -87,7 +87,7 @@ const INFO={ku_type:'Kuletype',kr_type:'Kruttype',kr_ladn:'Ladning',pa_formal:'F
 const prof=id=>S.profiles.find(p=>p.id===id)||{name:'Uten våpen',cal:''};
 const opts=(a,v)=>a.map(o=>Array.isArray(o)?o:[o,o]).map(([k,t])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(t)}</option>`).join('');
 function field([k,l,u,adv,ch]){
- if(k==='kr_prod'||k==='ku_prod'||k==='te_prod')return picker(k.slice(0,2));if(k==='hy_prod')return brass();if(k==='hy_rens')return cleaning();if(k==='kr_type'||k==='ku_type'||k==='te_type')return '';
+ if(k==='kr_prod'||k==='ku_prod'||k==='te_prod')return picker(k.slice(0,2));if(k==='ku_kal')return caliber();if(k==='hy_prod')return brass();if(k==='hy_rens')return cleaning();if(k==='kr_type'||k==='ku_type'||k==='te_type')return '';
  const v=cur[k]??'';
  if(u==='area')return `<div class="${adv?'adv':''}"><label class="mu">${l}</label><textarea data-k="${k}">${esc(v)}</textarea></div>`;
  const c=ch?`<select data-k="${k}">${opts(ch,v)}</select>`:`<input data-k="${k}" value="${esc(v)}"${NUM.includes(k)?' inputmode="decimal"':''}>`;
@@ -136,6 +136,28 @@ function cleaning(){
  const mine=[...new Set(S.entries.map(e=>e.hy_rens).filter(p=>p&&!RENS.includes(p)))].map(p=>['~'+p,p]);
  return `<div class="row adv"><label>Rengjøring</label><div class="w"><select id="rens">${opts([['','Velg metode'],['*','Annen metode (skriv inn)'],...RENS,...mine],sel)}</select></div></div>`+
  (own?`<div class="row adv"><label>Metode</label><div class="w"><input data-k="hy_rens" value="${esc(v)}"></div></div>`:'')}
+
+/* Kaliberliste: samme som i Kulebane, med 6,5x55 SE */
+const CALS=[".22 LR",".222 Rem",".223 Rem","5,6x52R",".22-250 Rem",".243 Win",".25-06 Rem","6,5x47 Lapua","6,5 Creedmoor","6,5x55 SE","6,5x65 RWS",".270 Win",".270 WSM","7x57","7x64","7x65R","7 mm-08 Rem","7 mm PRC","7 mm Rem Mag",".308 Win",".30-06 Sprg",".30 R Blaser",".300 WSM",".300 Win Mag",".300 PRC","8x57 JS","8x57 JRS",".338 Win Mag",".338 Lapua Mag","9,3x57","9,3x62","9,3x74R",".375 H&H Mag"];
+function calOptions(sel){
+ const mine=[...new Set([...S.profiles.map(p=>p.cal),...S.entries.map(e=>e.ku_kal),sel==='*'?'':sel].filter(c=>c&&!CALS.includes(c)))];
+ return opts([['','Velg kaliber'],['*','Annet kaliber (skriv inn)'],...CALS,...mine],sel)}
+function caliber(){
+ const own=cur.ku_kal_own,v=cur.ku_kal||'';
+ return `<div class="row"><label>Kaliber</label><div class="w"><select id="kaliber">${calOptions(own?'*':v)}</select></div></div>`+
+ (own?`<div class="row"><label>Navn</label><div class="w"><input data-k="ku_kal" value="${esc(v)}" aria-label="Eget kaliber"></div></div>`:'')}
+function weapon(p,isNew){
+ const d=document.createElement('dialog');d.className='card';d.style.cssText='margin:auto;width:min(92vw,480px);background:var(--card);color:var(--tx)';
+ d.innerHTML=`<form><h2>${isNew?'Nytt våpen':'Endre våpen'}</h2><label class="mu">Navn (kaliber | våpen)<input name="navn" value="${esc(p.name)}" required></label><label class="mu">Kaliber<select name="kal">${calOptions(p.cal||'')}</select></label><label class="mu" hidden>Eget kaliber<input name="eget"></label><button class="btn">Lagre</button><button type="button" class="btn alt">Avbryt</button></form>`;
+ document.body.append(d);const f=d.querySelector('form');
+ f.elements.kal.onchange=()=>{f.elements.eget.parentNode.hidden=f.elements.kal.value!=='*'};
+ d.querySelector('.alt').onclick=()=>d.close();d.onclose=()=>d.remove();
+ f.onsubmit=async e=>{e.preventDefault();const n=f.elements.navn.value.trim();if(!n)return;
+  const c=f.elements.kal.value==='*'?f.elements.eget.value.trim():f.elements.kal.value;
+  p=isNew?p:S.profiles.find(x=>x.id===p.id)||p;p.name=n;p.cal=c;
+  if(isNew){S.profiles.push(p);if(cur&&tab==='notat'){cur.profile=p.id;cur.ku_kal=c;cur.ku_kal_own=false;dirty=true}}
+  d.close();await persist();render()};
+ d.showModal()}
 
 /* Statistikk */
 function stats(r){const v=String(r.hast||'').split(/[\s;]+/).map(num).filter(x=>x!=null&&x>0),n=v.length,avg=n?v.reduce((a,b)=>a+b)/n:null;
@@ -243,9 +265,7 @@ document.addEventListener('click',async ev=>{
  if(a==='save'){const i=S.entries.findIndex(e=>e.id===cur.id);i<0?S.entries.push(cur):S.entries[i]=cur;if(await persist()){cur=null;dirty=false;go()}}
  if(a==='copy'){cur={...structuredClone(cur),id:uid(),date:today(),stars:0,res:[],photos:[],testnot:'',temp:'',vind:'',retn:'',trykk:'',pa_v0:'',hy_glod:''};dirty=true;go()}
  if(a==='del'&&confirm('Slette oppføringen for godt?')){S.entries=S.entries.filter(e=>e.id!==cur.id);await persist();cur=null;dirty=false;go()}
- if(a==='padd'||a==='pedit'){const p=a==='pedit'?prof(id):{id:uid(),name:'',cal:''};
-  const n=prompt('Navn (kaliber | våpen)',p.name);if(!n)return;const c=prompt('Kaliber',p.cal);if(c===null)return;
-  p.name=n;p.cal=c;if(a==='padd'){S.profiles.push(p);if(cur&&tab==='notat'){cur.profile=p.id;cur.ku_kal=c;dirty=true}}await persist();render()}
+ if(a==='padd'||a==='pedit')weapon(a==='pedit'?prof(id):{id:uid(),name:'',cal:''},a==='padd');
  if(a==='pdel'){if(S.entries.some(e=>e.profile===id))return alert('Våpenet har oppføringer og kan ikke slettes.');
   if(confirm('Slette våpenet?')){S.profiles=S.profiles.filter(p=>p.id!==id);if(filter===id)filter='';await persist();render()}}
  if(a==='backup')share(`ladelogg-${today()}.json`,JSON.stringify(S),'application/json');
@@ -255,7 +275,7 @@ document.addEventListener('click',async ev=>{
 });
 
 document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;
- if(d.k&&cur){cur[d.k]=t.value;dirty=true;if(d.k==='pa_v0_u')cur.res.forEach((r,i)=>$('#st'+i).innerHTML=vstat(r));if(d.k==='profile'){cur.ku_kal=prof(t.value).cal;$('[data-k=ku_kal]').value=cur.ku_kal}}
+ if(d.k&&cur){cur[d.k]=t.value;dirty=true;if(d.k==='pa_v0_u')cur.res.forEach((r,i)=>$('#st'+i).innerHTML=vstat(r));if(d.k==='profile'){cur.ku_kal=prof(t.value).cal;cur.ku_kal_own=false;render()}}
  if(d.r&&d.s!=null&&cur){const r=cur.res[d.r],a=shots(r);a[d.s]=t.value.replace(/[;\s]/g,'');r.hast=a.join(';');dirty=true;$('#st'+d.r).innerHTML=vstat(r)}
  if(d.f&&cur){cur.res[d.r][d.f]=t.value;dirty=true;$('#moa'+d.r).textContent=moa(cur.res[d.r])}
  if(d.c){const o=[...t.parentNode.children].find(x=>x!==t),n=num(t.value);o.value=n==null?'':String(+(n*d.c).toFixed(3)).replace('.',',')}
@@ -263,6 +283,7 @@ document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;
 
 document.addEventListener('change',async ev=>{const t=ev.target;
  if(t.id==='hylse'){const v=t.value,own=v==='*';Object.assign(cur,{hy_own:own,hy_prod:own?'':v.replace(/^~/,'')});dirty=true;render()}
+ if(t.id==='kaliber'){const own=t.value==='*';Object.assign(cur,{ku_kal_own:own,ku_kal:own?'':t.value});dirty=true;render()}
  if(t.id==='rens'){const v=t.value,own=v==='*';Object.assign(cur,{hy_rens_own:own,hy_rens:own?'':v.replace(/^~/,'')});dirty=true;render()}
  const x=Object.keys(LISTS).find(k=>LISTS[k].id===t.id);if(x){const v=t.value,own=v==='*',[p,n]=own?['','']:v.replace(/^~/,'').split('|');Object.assign(cur,{[x+'_own']:own,[x+'_prod']:p||'',[x+'_type']:n||''});dirty=true;render()}
  if(t.id==='flt'){filter=t.value;render()}
