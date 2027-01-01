@@ -49,6 +49,13 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);min-heig
 .star{min-width:44px;min-height:44px}th,td{border-color:var(--line)}th{color:var(--mu);font-size:12px}
 nav{background:var(--card);border-top:1px solid var(--line)}nav button{min-height:52px;font:600 14px -apple-system,system-ui,sans-serif;font-size:13px;border:0;color:var(--mu)}
 nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+details.gr{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:10px 0;overflow:hidden}
+details.gr>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;padding:8px 12px;cursor:pointer;list-style:none}
+details.gr>summary::-webkit-details-marker{display:none}details.gr>summary>span{flex:1;min-width:0}details.gr>summary small{display:block}
+details.gr>summary::after{content:"▾";color:var(--acc)}details.gr[open]>summary::after{content:"▴"}
+details.gr>.card{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
+table.lt{table-layout:fixed}table.lt th,table.lt td{white-space:normal;text-align:right;vertical-align:top;padding:8px 4px;font-variant-numeric:tabular-nums}
+table.lt th:first-child,table.lt td:first-child{width:40%;text-align:left;padding-left:12px}table.lt th:last-child,table.lt td:last-child{padding-right:12px}table.lt small{display:block;color:var(--mu);font-size:12px}
 </style>
 <link rel="stylesheet" href="../felles/mal.css">
 </head>
@@ -171,19 +178,29 @@ const vstat=r=>{const s=stats(r);return [['Snitt '+vunit(),fmt(s.avg)],['ES',fmt
 const GR=[['gruppe','Gruppe c–c (mm)'],['avst','Avstand (m)'],['mr','Snittradius (mm)'],['dx','Treffpunkt side (mm, + høyre)',1],['dy','Treffpunkt høyde (mm, + opp)',1]];
 const moa=r=>'Gruppe: '+fmt(stats(r).moa,2)+' MOA';
 
+/* Notater og tabeller vises i sammenslåbare grupper: ett våpen og én kule */
+const apne=new Set();
+function grupper(){const m=new Map;
+ for(const e of S.entries.filter(e=>!filter||e.profile===filter)){
+  const kule=[full(e,'ku'),e.ku_vekt?e.ku_vekt+' '+(e.ku_vekt_u||'grs'):''].filter(Boolean).join(' ')||'Uten kule',k=(e.profile||'')+'|'+kule;
+  if(!m.has(k))m.set(k,{k,kule,vaapen:prof(e.profile).name,l:[]});m.get(k).l.push(e)}
+ return [...m.values()].sort((a,b)=>a.vaapen.localeCompare(b.vaapen,'nb')||a.kule.localeCompare(b.kule,'nb',{numeric:true}))}
+const gruppe=(g,alle,innhold)=>{const k=tab+'|'+g.k;return `<details class="gr" data-gr="${esc(k)}"${apne.has(k)||alle===1?' open':''}><summary><span><b>${esc(g.kule)}</b><small class="mu">${esc(g.vaapen)}</small></span><small class="mu">${g.l.length}</small></summary>${innhold}</details>`};
+const ladning=e=>e.kr_ladn?e.kr_ladn+' '+(e.kr_ladn_u||'grs'):'–';
+
 const V={
 notat(){
  if(cur)return form();
- const L=S.entries.filter(e=>!filter||e.profile===filter).sort((a,b)=>b.date.localeCompare(a.date));
+ const G=grupper();
  return `<select id="flt">${opts([['','Vis alle notater'],...S.profiles.map(p=>[p.id,p.name])],filter)}</select>
- <button class="btn" data-a="new">＋ Legg til ny notatoppføring</button>`+(L.map(e=>{const k=e.info||'ku_type';
- return `<div class="card" data-a="edit" data-id="${e.id}"><b>${esc(prof(e.profile).name)}</b><div>${nd(e.date)} <span style="color:var(--acc)">${'★'.repeat(e.stars||0)}</span></div><div><span class="mu">${INFO[k]}:</span> ${esc((k==='kr_type'||k==='ku_type'?full(e,k.slice(0,2)):e[k])||'–')}${k==='kr_ladn'&&e[k]?' '+esc(e.kr_ladn_u||'grs'):''}</div></div>`}).join('')||'<p class="mu">Ingen oppføringer ennå.</p>')},
+ <button class="btn" data-a="new">＋ Legg til ny notatoppføring</button>`+(G.map(g=>gruppe(g,G.length,g.l.sort((a,b)=>b.date.localeCompare(a.date)).map(e=>{const k=e.info||'ku_type',vis=!['ku_type','kr_type','kr_ladn'].includes(k)&&e[k];
+ return `<div class="card" data-a="edit" data-id="${e.id}"><b>${esc(ladning(e))} ${esc(full(e,'kr'))}</b><div>${nd(e.date)} <span style="color:var(--acc)">${'★'.repeat(e.stars||0)}</span></div>${vis?`<div><span class="mu">${INFO[k]}:</span> ${esc(e[k])}</div>`:''}</div>`}).join(''))).join('')||'<p class="mu">Ingen oppføringer ennå.</p>')},
 tabeller(){
- const L=S.entries.filter(e=>!filter||e.profile===filter).sort((a,b)=>b.date.localeCompare(a.date));
- const rows=L.flatMap(e=>(e.res&&e.res.length?e.res:[{}]).map(r=>{const s=stats(r);
-  return `<tr data-a="edit" data-id="${e.id}"><td>${nd(e.date)}</td><td>${esc(full(e,'ku'))} ${esc(e.ku_vekt)}</td><td>${esc(full(e,'kr'))}</td><td>${esc(e.kr_ladn)} ${e.kr_ladn?esc(e.kr_ladn_u||'grs'):''}</td><td>${s.avg!=null?fmt(s.avg)+' '+esc(e.pa_v0_u||'m/s'):esc(e.pa_v0||'–')}</td><td>${fmt(s.sd)}</td><td>${fmt(s.es)}</td><td>${fmt(s.moa,2)}</td><td>${esc(r.mr||'–')}</td></tr>`})).join('');
+ const G=grupper();
+ const rad=e=>(e.res&&e.res.length?e.res:[{}]).map(r=>{const s=stats(r),v=s.avg!=null?fmt(s.avg):e.pa_v0||'–';
+  return `<tr data-a="edit" data-id="${e.id}"><td><b>${esc(ladning(e))}</b><small>${esc(e.kr_type||'')} · ${nd(e.date)}</small></td><td>${esc(v)}</td><td>${fmt(s.sd)}<small>${s.es!=null?'ES '+fmt(s.es):''}</small></td><td>${fmt(s.moa,2)}<small>${r.mr?'r '+esc(r.mr):''}</small></td></tr>`}).join('');
  return `<select id="flt">${opts([['','Alle våpen'],...S.profiles.map(p=>[p.id,p.name])],filter)}</select>
- <h2>Dine testresultater</h2><div class="tw"><table><tr><th>Dato</th><th>Kule</th><th>Krutt</th><th>Ladning</th><th>V0</th><th>SD</th><th>ES</th><th>MOA</th><th>Snittradius</th></tr>${rows}</table></div>
+ <h2>Dine testresultater</h2>${G.map(g=>gruppe(g,G.length,`<table class="lt"><tr><th>Ladning</th><th>V0 m/s</th><th>SD</th><th>MOA</th></tr>${g.l.sort((a,b)=>String(a.kr_type).localeCompare(String(b.kr_type),'nb',{numeric:true})||(num(a.kr_ladn)||0)-(num(b.kr_ladn)||0)||a.date.localeCompare(b.date)).map(rad).join('')}</table>`)).join('')||'<p class="mu">Ingen oppføringer ennå.</p>'}
  <h2>Ladedata</h2><p>Appen inneholder ingen ladetabeller. Bruk alltid oppdaterte data fra produsenten:</p>
  <p class="line"><a href="https://www.vihtavuori.com/reloading-data/" target="_blank" rel="noopener">Vihtavuori ladedata</a></p>`},
 tips(){return `<h2>Sikkerhet ved lading</h2><ul>
@@ -275,6 +292,8 @@ document.addEventListener('click',async ev=>{
   const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&num(v)==null)v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
   share('ladelogg.csv','\ufeff'+[['dato','våpen',...keys,'stjerner','testnotater','serier'],...S.entries.map(e=>[e.date,prof(e.profile).name,...keys.map(k=>e[k]),e.stars,e.testnot,e.res.map(r=>`hastigheter ${shots(r).filter(Boolean).join(' ')}; `+GR.map(([k,l])=>`${l}: ${r[k]||''}`).join('; ')).join(' | ')])].map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')}
 });
+
+document.addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset&&d.dataset.gr)d.open?apne.add(d.dataset.gr):apne.delete(d.dataset.gr)},true);
 
 document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;
  if(d.k&&cur){cur[d.k]=t.value;dirty=true;if(d.k==='pa_v0_u')cur.res.forEach((r,i)=>$('#st'+i).innerHTML=vstat(r));if(d.k==='profile'){cur.ku_kal=prof(t.value).cal;cur.ku_kal_own=false;render()}}
