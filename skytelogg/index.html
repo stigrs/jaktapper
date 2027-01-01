@@ -56,10 +56,9 @@ const velger=()=>`<label>Våpen<select id="vv">${valg(vid)}</select></label>`;
 const ingenVapen=`<p class="mu">Ingen våpen ennå. Legg inn et våpen her eller hent en fil under Innstillinger.</p><button class="btn pri" data-a="nyttv">＋ Nytt våpen</button>`;
 const forslag=(id,k,v)=>`<datalist id="${id}">${[...new Set(mine("okt",v).map(p=>p[k]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
 
-const AKT={rifle:["Trening 100 meter","Ammotest 100 meter","Storviltprøve 100 meter","DFS JEG 100 meter, ligg","Jaktfelt","Jakt"],
- hagle:["Trening","Trening, trap","Trening, press","Jegertrap","Hagleinstruktør, trap","Jakt"]};
+const AKT=["Trening","Ammotest","Skyteprøve","DFS JEG","Jaktfelt","Instruksjon","Jakt"];
 /* faste valg, pluss det som er brukt på våpenet fra før */
-function aktivitet(p){const a=[...new Set([...AKT[Vapen.hagle(Vapen.finn(p.vapen))?"hagle":"rifle"],...mine("okt",p.vapen).map(x=>x.akt),p.akt].filter(Boolean))];
+function aktivitet(p){const a=[...new Set([...AKT,...mine("okt",p.vapen).map(x=>x.akt),p.akt].filter(Boolean))];
  return `<label>Skyteaktivitet<select name="akt" required><option value="">Velg aktivitet</option>${a.map(v=>`<option${v===p.akt?" selected":""}>${esc(v)}</option>`).join("")}<option value="*">Annet …</option></select></label><label hidden>Skriv aktiviteten<input name="aktny" autocomplete="off"></label>`}
 function skjema(){
  const p=red,v=p.type==="vedl",f=(k,l,ekstra="")=>`<label>${l}<input name="${k}" value="${esc(p[k])}"${ekstra}></label>`;
