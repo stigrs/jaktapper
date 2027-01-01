@@ -197,6 +197,9 @@ function grupper(){const m=new Map;
 const gruppe=(g,alle,innhold)=>{const k=tab+'|'+g.k;return `<details class="gr" data-gr="${esc(k)}"${apne.has(k)||alle===1?' open':''}><summary><span><b>${esc(g.kule)}</b><small class="mu">${esc(g.vaapen)}</small></span><small class="mu">${g.l.length}</small></summary>${innhold}</details>`};
 const ladning=e=>e.kr_ladn?e.kr_ladn+' '+(e.kr_ladn_u||'grs'):'–';
 
+const merApne=new Set();
+const meny=(id,navn,innhold)=>`<details class="meny" data-meny="${id}"${merApne.has(id)?' open':''}><summary>${navn}</summary><div>${innhold}</div></details>`;
+document.addEventListener('toggle',e=>{const id=e.target.dataset?.meny;if(id)e.target.open?merApne.add(id):merApne.delete(id)},true);
 const V={
 notat(){
  if(cur)return form();
@@ -220,12 +223,12 @@ tips(){return `<h2>Sikkerhet ved lading</h2><ul>
 <li>Kontrollvei ladninger og se ned i alle hylser før kulesetting.</li></ul>`},
 kalk(){if(Krutt.redigerer())return Krutt.html();return `${Krutt.html()}<h2>Omregning</h2>${[['grs','g',.06479891],['fps','m/s',.3048],['in','mm',25.4]].map(([a,b,f])=>`<div class="line"><input inputmode="decimal" data-c="${f}" placeholder="${a}"><input inputmode="decimal" data-c="${1/f}" placeholder="${b}"></div>`).join('')}
  <h2>Gruppe → MOA</h2><div class="line"><input id="g" inputmode="decimal" placeholder="Gruppe (mm)"><input id="d" inputmode="decimal" placeholder="Avstand (m)"></div><p id="moa">– MOA</p>`},
-oppsett(){return `<h2>Våpen</h2>${S.profiles.map(p=>`<div class="line"><span>${esc(p.name)}<br><small class="mu">${esc(p.cal)}</small></span><button class="btn alt" style="width:auto" data-a="pedit" data-id="${p.id}">Endre</button><button class="btn alt" style="width:auto" data-a="pdel" data-id="${p.id}">Slett</button></div>`).join('')}
- <button class="btn alt" data-a="padd">＋ Nytt våpen</button>
- <div id="skyboks"></div>
- <h2>Backup</h2><p class="mu">Data lagres på denne enheten, og i skyen hvis du er logget inn. Ta backup jevnlig, f.eks. til iCloud Drive.</p>
+oppsett(){return `${meny('vaapen','Våpen',`${S.profiles.map(p=>`<div class="line"><span>${esc(p.name)}<br><small class="mu">${esc(p.cal)}</small></span><button class="btn alt" style="width:auto" data-a="pedit" data-id="${p.id}">Endre</button><button class="btn alt" style="width:auto" data-a="pdel" data-id="${p.id}">Slett</button></div>`).join('')}
+ <button class="btn alt" data-a="padd">＋ Nytt våpen</button>`)}
+ ${meny('sky','Skylagring','<div id="skyboks"></div>')}
+ ${meny('kopi','Sikkerhetskopi og eksport',`<p class="mu">Data lagres på denne enheten, og i skyen hvis du er logget inn. Ta backup jevnlig, f.eks. til iCloud Drive.</p>
  <button class="btn" data-a="backup">Ta backup</button><button class="btn alt" data-a="csv">Eksporter CSV</button>
- <label class="btn alt">Gjenopprett fra backup<input type="file" id="imp" accept=".json,application/json" hidden></label>`}};
+ <label class="btn alt">Gjenopprett fra backup<input type="file" id="imp" accept=".json,application/json" hidden></label>`)}`}};
 
 function form(){
  return `<div class="line"><span>Vis avanserte innstillinger</span><input type="checkbox" id="adv"${S.adv?' checked':''}></div>

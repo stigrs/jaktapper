@@ -86,6 +86,9 @@ function skjema(){
  ${S.some(x=>x.id===p.id)?`${v?"":'<button type="button" class="btn" data-a="kopi">Kopier til ny i dag</button>'}<button type="button" class="btn" data-a="slett">Slett</button>`:""}</form>`}
 
 const kort=p=>`<div class="card" data-a="rediger" data-id="${p.id}"><div class="topp"><b>${nd(p.dato)} · ${esc(p.akt||"Skyting")}</b><b>${p.skudd}</b></div><div>${esc(p.ammo)}</div>${p.merk?`<div class="mu">${esc(p.merk)}</div>`:""}</div>`;
+const merApne=new Set();
+const meny=(id,navn,innhold)=>`<details class="meny" data-meny="${id}"${merApne.has(id)?" open":""}><summary>${navn}</summary><div>${innhold}</div></details>`;
+document.addEventListener("toggle",e=>{const id=e.target.dataset?.meny;if(id)e.target.open?merApne.add(id):merApne.delete(id)},true);
 const V={
  logg(){if(!valgVapen())return ingenVapen;
   const a=mine("okt"),aar=idag().slice(0,4),sist=mine("vedl")[0],grupper=new Map;
@@ -103,8 +106,8 @@ const V={
  vapen(){const MAL=[["cal","Kaliber"],["lop","Løpslengde","mm"],["tw","Stigning","tommer"],["dir","Dreieretning"],["demper","Lyddemper"],["sikte","Kikkertsikte"],["sh","Siktehøyde","cm"],["click","Klikk","cm per 100 m"],["kammer","Maks patronlengde i kammer","mm"],["magasin","Maks patronlengde i magasin","mm"],["headspace","Headspace","mm"]];
   return `${vapenliste().map(w=>{const kjent=Vapen.finn(w.id);return `<h2>${esc(merkelapp(w))}</h2><div class="card fast">${MAL.filter(([k])=>w[k]!=null&&w[k]!=="").map(([k,l,e])=>`<div class="topp"><span class="mu">${l}</span><span>${esc(["cal","demper","sikte","dir"].includes(k)?w[k]:String(w[k]).replace(".",","))}${e?" "+e:""}</span></div>`).join("")}<div class="topp"><span class="mu">Skudd totalt</span><b>${totalt(w.id)}</b></div></div>
   ${!kjent?"":w.slettet?`<button class="btn" data-a="angre" data-id="${w.id}">Gjenopprett våpenet</button>`:`<button class="btn" data-a="vapen" data-id="${w.id}">Endre våpenkort</button>`}<label>Skudd før loggen startet<input data-start="${esc(w.id)}" inputmode="numeric" value="${startskudd(w.id)||""}" placeholder="0"></label>${kjent&&!w.slettet?`<button class="btn" data-a="slettv" data-id="${w.id}">Slett våpenet</button>`:""}`}).join("")}<button class="btn pri" data-a="nyttv">＋ Nytt våpen</button>`},
- oppsett(){return `<h2>Excel</h2><button class="btn" data-a="csv">Eksporter til Excel (CSV)</button><h2>Sikkerhetskopi</h2><button class="btn" data-a="eksport">Lagre sikkerhetskopi</button><label>Hent fra fil (ingenting slettes)<input type="file" id="imp" accept=".json,application/json"></label>
-  <div id="skyboks"></div>`}
+ oppsett(){return `${meny("sky","Skylagring",'<div id="skyboks"></div>')}
+ ${meny("kopi","Sikkerhetskopi og eksport",`<button class="btn" data-a="eksport">Lagre sikkerhetskopi</button><button class="btn" data-a="csv">Eksporter til Excel (CSV)</button><label>Hent fra fil (ingenting slettes)<input type="file" id="imp" accept=".json,application/json"></label>`)}`}
 };
 function tegn(){
  if(lesefeil){$("#m").innerHTML='<div class="card"><b>Kunne ikke lese loggen.</b><p>Ingenting blir lagret eller synkronisert, så dataene blir ikke overskrevet.</p></div>';return}
