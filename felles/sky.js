@@ -2,25 +2,26 @@
 window.Sky=(()=>{
 "use strict";
 const NOKKEL="felles.sky",DEL=300000;
-let a=null,status="",synker=false,igjen=false,timer,boks=null;
+const ekstra=[];let a=null,status="",synker=false,igjen=false,timer,boks=null;
 const les=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const skriv=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const konto=()=>les(NOKKEL);
-const metanokkel=k=>"sky.meta."+a.app+"."+k.projectId+"."+k.uid;
+const metanokkel=(a,k)=>"sky.meta."+a.app+"."+k.projectId+"."+k.uid;
 const stabil=v=>Array.isArray(v)?"["+v.map(x=>stabil(x===undefined?null:x)).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stabil(v[k])).join(",")+"}":JSON.stringify(typeof v==="number"&&!isFinite(v)?null:v);
 const hash=s=>{let x=2166136261,y=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);x=Math.imul(x^c,16777619);y=Math.imul(y,33)^c}return (x>>>0).toString(36)+"-"+(y>>>0).toString(36)+"-"+s.length.toString(36)};
 
 /* Noterer hva som er endret eller slettet på denne enheten, og når. */
-function merk(){
+function merk(a){
  const k=konto();if(!k||!a||!a.klar())return null;
- const mk=metanokkel(k);let m=les(mk)||{alt:{},synket:false};
+ const mk=metanokkel(a,k);let m=les(mk)||{alt:{},synket:false};
  const lokal=a.hent(),naa=Date.now();
  const levende=Object.keys(m.alt).filter(id=>!m.alt[id].s);
  // Er alt borte på én gang, er lageret tømt: hent ned igjen i stedet for å slette i skyen
  if(levende.length>1&&!levende.some(id=>lokal.has(id)))m={alt:{},synket:false};
  for(const[id,v]of lokal){const h=hash(stabil(v)),x=m.alt[id];if(!x||x.s||x.h!==h)m.alt[id]={h,t:x||m.synket?naa:a.tid?a.tid(v):0}}
  if(!m.synket&&a.slettede)for(const[id,t]of a.slettede())if(!m.alt[id]&&!lokal.has(id))m.alt[id]={s:1,t};
- for(const id in m.alt)if(!m.alt[id].s&&!lokal.has(id))m.alt[id]={s:1,t:naa};
+ // Samlinger uten sletting: det som mangler lokalt, hentes ned igjen
+ for(const id in m.alt)if(!m.alt[id].s&&!lokal.has(id)){if(a.aldriSlett)delete m.alt[id];else m.alt[id]={s:1,t:naa}}
  skriv(mk,m);return{m,lokal,mk};
 }
 
@@ -40,18 +41,18 @@ async function kall(t,url,valg={}){
 const S=s=>({stringValue:s}),I=n=>({integerValue:String(n)});
 const pakk=id=>id.replace(/%/g,"%25").replace(/\//g,"%2F"),utpakk=n=>n.replace(/%2F/g,"/").replace(/%25/g,"%");
 const url=(k,samling,id)=>rot(k)+"/"+samling+"/"+encodeURIComponent(pakk(id));
-async function liste(t,k){
+async function liste(t,k,a){
  const ut=new Map;let side="";
  do{const j=await kall(t,rot(k)+"/"+a.app+"?pageSize=300&mask.fieldPaths=t&mask.fieldPaths=s&mask.fieldPaths=h&mask.fieldPaths=n"+(side?"&pageToken="+encodeURIComponent(side):""));
   for(const d of j?.documents||[]){const f=d.fields;ut.set(utpakk(d.name.split("/").pop()),{t:+f.t.integerValue,s:f.s?1:0,h:f.h?.stringValue,n:+(f.n?.integerValue||1)})}side=j?.nextPageToken}while(side);
  return ut;
 }
-async function hentVerdi(t,k,id,r){
+async function hentVerdi(t,k,id,r,a){
  let tekst=(await kall(t,url(k,a.app,id))).fields.j.stringValue;
  for(let i=1;i<r.n;i++){const d=await kall(t,url(k,a.app+"_deler",id+"~"+r.h+"~"+i));if(!d)throw new Error("En del mangler i skyen. Prøv igjen fra den andre enheten.");tekst+=d.fields.j.stringValue}
  return JSON.parse(tekst);
 }
-async function lagreVerdi(t,k,id,x,v,gammel){
+async function lagreVerdi(t,k,id,x,v,gammel,a){
  const f={t:I(x.t)};let n=0;
  if(x.s)f.s={booleanValue:true};
  else{const tekst=stabil(v);n=Math.max(1,Math.ceil(tekst.length/DEL));
@@ -70,12 +71,19 @@ async function synk(){
  synker=true;sett("Synkroniserer …");
  try{
   const t=await token(k);
+  for(const samling of [...ekstra,a])if(!await synkEn(t,k,samling))return;
+  const nk=konto();if(nk){nk.sist=Date.now();skriv(NOKKEL,nk)}
+  sett("Synkronisert "+new Date().toLocaleString("nb",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}));
+ }catch(e){sett(navigator.onLine===false||e instanceof TypeError?"Ikke synkronisert: ingen nettforbindelse.":"Ikke synkronisert: "+e.message)}
+ finally{synker=false;if(igjen){igjen=false;planlegg(200)}}
+}
+async function synkEn(t,k,a){
   if(a.flytt)await a.flytt(k.uid,sti=>kall(t,rot(k)+sti));
-  const fjern=await liste(t,k),hentet=new Map;
-  let s=merk();if(!s)return;
-  for(const[id,r]of fjern){const l=s.m.alt[id];if(!r.s&&(!l||r.t>l.t)&&!(l&&!l.s&&l.h===r.h))hentet.set(id,await hentVerdi(t,k,id,r))}
+  const fjern=await liste(t,k,a),hentet=new Map;
+  let s=merk(a);if(!s)return false;
+  for(const[id,r]of fjern){const l=s.m.alt[id];if(!r.s&&(!l||r.t>l.t)&&!(l&&!l.s&&l.h===r.h))hentet.set(id,await hentVerdi(t,k,id,r,a))}
   // Herfra og til data er lagret: ingen await, så endringer underveis ikke går tapt
-  s=merk();if(!s||konto()?.uid!==k.uid)return;
+  s=merk(a);if(!s||konto()?.uid!==k.uid)return false;
   const{m,lokal,mk}=s,sett_=new Map,slett=[],opp=[];
   if(!m.synket&&a.urort)for(const id of a.urort(fjern,lokal)){lokal.delete(id);delete m.alt[id];slett.push(id)}
   for(const id of new Set([...Object.keys(m.alt),...fjern.keys()])){
@@ -86,22 +94,19 @@ async function synk(){
    if(r.s){if(lokal.has(id))slett.push(id);m.alt[id]={s:1,t:r.t}}
    else if(hentet.has(id)){sett_.set(id,hentet.get(id));m.alt[id]={h:r.h,t:r.t}}
   }
-  if((sett_.size||slett.length)&&opptatt()){sett("Venter til du er ferdig med å skrive …");planlegg(5000);return}
+  if((sett_.size||slett.length)&&opptatt()){sett("Venter til du er ferdig med å skrive …");planlegg(5000);return false}
   if(sett_.size||slett.length){
    await a.bruk(sett_,slett);
    const etter=a.hent();for(const id of sett_.keys())if(etter.has(id))m.alt[id].h=hash(stabil(etter.get(id)));
   }
   skriv(mk,m);
   const verdier=a.hent();
-  for(const id of opp){const x=m.alt[id];if(!x.s&&!verdier.has(id))continue;await lagreVerdi(t,k,id,x,verdier.get(id),fjern.get(id))}
+  for(const id of opp){const x=m.alt[id];if(!x.s&&!verdier.has(id))continue;await lagreVerdi(t,k,id,x,verdier.get(id),fjern.get(id),a)}
   const n=les(mk);if(n){n.synket=true;skriv(mk,n)}
-  const nk=konto();if(nk){nk.sist=Date.now();skriv(NOKKEL,nk)}
-  sett("Synkronisert "+new Date().toLocaleString("nb",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}));
- }catch(e){sett(navigator.onLine===false||e instanceof TypeError?"Ikke synkronisert: ingen nettforbindelse.":"Ikke synkronisert: "+e.message)}
- finally{synker=false;if(igjen){igjen=false;planlegg(200)}}
+  return true;
 }
 function planlegg(ms=1500){clearTimeout(timer);timer=setTimeout(synk,ms)}
-function endret(){if(!a||!konto())return;merk();planlegg()}
+function endret(){if(!a||!konto())return;for(const samling of [...ekstra,a])merk(samling);planlegg()}
 
 const REGLER=uid=>`rules_version = '2';
 service cloud.firestore {
@@ -149,5 +154,5 @@ function start(adapter){
  addEventListener("online",synk);document.addEventListener("visibilitychange",()=>{if(!document.hidden)synk()});
  synk();
 }
-return{start,synk,endret,tegn};
+return{start,synk,endret,tegn,ogsaa:x=>ekstra.push(x)};
 })();

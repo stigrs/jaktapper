@@ -114,7 +114,7 @@ input.num,select,select.prof,input.prof,#n_l{min-height:44px;box-sizing:border-b
 <div class="btns" hidden><button type="button" id="new_r">Ny rifle (kopi)</button><button type="button" id="del_r">Slett rifle</button></div>
 <label for="cal_r">Kaliber<select id="cal_r" class="prof"></select></label>
 <label for="co_r" id="cow_r" hidden>Skriv kaliberet<input type="text" id="co_r" class="prof" autocomplete="off"></label>
-<h3>Løp</h3><div id="f_b"></div><label for="n_l">Løpslengde (mm)<input type="text" inputmode="decimal" id="n_l"></label>
+<button type="button" id="vkort">Våpenkort ›</button><h3>Løp</h3><div id="f_b"></div><label for="n_l">Løpslengde (mm)<input type="text" inputmode="decimal" id="n_l"></label>
 <h3>Lyddemper</h3><label class="note" for="n_d">Beskrivelse<textarea id="n_d" rows="1" placeholder="Merke, modell"></textarea></label>
 <h3>Kikkertsikte</h3><label class="note" for="n_s">Beskrivelse<textarea id="n_s" rows="1" placeholder="Merke, modell"></textarea></label><div id="f_k"></div>
 <small>0,1 mil = 1 · ¼ MOA ≈ 0,73</small>
@@ -147,6 +147,7 @@ input.num,select,select.prof,input.prof,#n_l{min-height:44px;box-sizing:border-b
 </main>
 <nav id="tabs"><button type="button" data-t="skudd">Skudd</button><button type="button" data-t="tabell">Tabell</button><button type="button" data-t="mpbr">MPBR</button><button type="button" data-t="utstyr">Utstyr</button></nav>
 <script src="../felles/sky.js"></script>
+<script src="../felles/vapen.js"></script>
 <script>
 const T={"G7":[[0,0.1198],[0.05,0.1197],[0.1,0.1196],[0.15,0.1194],[0.2,0.1193],[0.25,0.1194],[0.3,0.1194],[0.35,0.1194],[0.4,0.1193],[0.45,0.1193],[0.5,0.1194],[0.55,0.1193],[0.6,0.1194],[0.65,0.1197],[0.7,0.1202],[0.725,0.1207],[0.75,0.1215],[0.775,0.1226],[0.8,0.1242],[0.825,0.1266],[0.85,0.1306],[0.875,0.1368],[0.9,0.1464],[0.925,0.166],[0.95,0.2054],[0.975,0.2993],[1,0.3803],[1.025,0.4015],[1.05,0.4043],[1.075,0.4034],[1.1,0.4014],[1.125,0.3987],[1.15,0.3955],[1.2,0.3884],[1.25,0.381],[1.3,0.3732],[1.35,0.3657],[1.4,0.358],[1.5,0.344],[1.55,0.3376],[1.6,0.3315],[1.65,0.326],[1.7,0.3209],[1.75,0.316],[1.8,0.3117],[1.85,0.3078],[1.9,0.3042],[1.95,0.301],[2,0.298],[2.05,0.2951],[2.1,0.2922],[2.15,0.2892],[2.2,0.2864],[2.25,0.2835],[2.3,0.2807],[2.35,0.2779],[2.4,0.2752],[2.45,0.2725],[2.5,0.2697],[2.55,0.267],[2.6,0.2643],[2.65,0.2615],[2.7,0.2588],[2.75,0.2561],[2.8,0.2533],[2.85,0.2506],[2.9,0.2479],[2.95,0.2451],[3,0.2424],[3.1,0.2368],[3.2,0.2313],[3.3,0.2258],[3.4,0.2205],[3.5,0.2154],[3.6,0.2106],[3.7,0.206],[3.8,0.2017],[3.9,0.1975],[4,0.1935],[4.2,0.1861],[4.4,0.1793],[4.6,0.173],[4.8,0.1672],[5,0.1618]],"G1":[[0,0.2629],[0.05,0.2558],[0.1,0.2487],[0.15,0.2413],[0.2,0.2344],[0.25,0.2278],[0.3,0.2214],[0.35,0.2155],[0.4,0.2104],[0.45,0.2061],[0.5,0.2032],[0.55,0.202],[0.6,0.2034],[0.7,0.2165],[0.725,0.223],[0.75,0.2313],[0.775,0.2417],[0.8,0.2546],[0.825,0.2706],[0.85,0.2901],[0.875,0.3136],[0.9,0.3415],[0.925,0.3734],[0.95,0.4084],[0.975,0.4448],[1,0.4805],[1.025,0.5136],[1.05,0.5427],[1.075,0.5677],[1.1,0.5883],[1.125,0.6053],[1.15,0.6191],[1.2,0.6393],[1.25,0.6518],[1.3,0.6589],[1.35,0.6621],[1.4,0.6625],[1.45,0.6607],[1.5,0.6573],[1.55,0.6528],[1.6,0.6474],[1.65,0.6413],[1.7,0.6347],[1.75,0.628],[1.8,0.621],[1.85,0.6141],[1.9,0.6072],[1.95,0.6003],[2,0.5934],[2.05,0.5867],[2.1,0.5804],[2.15,0.5743],[2.2,0.5685],[2.25,0.563],[2.3,0.5577],[2.35,0.5527],[2.4,0.5481],[2.45,0.5438],[2.5,0.5397],[2.6,0.5325],[2.7,0.5264],[2.8,0.5211],[2.9,0.5168],[3,0.5133],[3.1,0.5105],[3.2,0.5084],[3.3,0.5067],[3.4,0.5054],[3.5,0.504],[3.6,0.503],[3.7,0.5022],[3.8,0.5016],[3.9,0.501],[4,0.5006],[4.2,0.4998],[4.4,0.4995],[4.6,0.4992],[4.8,0.499],[5,0.4988]]};
 const F=[["model","Dragmodell","G7",["G7","G1"]],["bc7","BC (G7)",.29,.05,1.2],["bc1","BC (G1)",.57,.05,1.5],["v0","V0 (m/s)",820,200,1500],["m","Kulevekt (g)",9.1,1,50],
@@ -306,7 +307,21 @@ if(!S||!S.r||!S.r.length||!S.p||!S.p.length){
  const old=lsg("kb")!==null,mk=k=>{const t=Object.fromEntries(NT[k].map(i=>[i,lsg("kb"+i)||""]));return{id:uid(),name:(lsg("kbn_"+k)||"").split("\n")[0].trim()||WORD[k]+" 1",v:pick(KEYS[k]),t}};
  S={r:[mk("r")],p:[mk("p")],z:{}};S.ar=S.r[0].id;S.ap=S.p[0].id;if(old)S.z[S.ar+"|"+S.ap]=pick(ZK)}
 const cur=k=>S[k].find(o=>o.id===S["a"+k])||S[k][0],key=()=>cur("r").id+"|"+cur("p").id;
-const store=()=>{try{localStorage.setItem("kbS",JSON.stringify(S))}catch(e){}window.Sky&&Sky.endret()};
+// rifler ligger i felles våpenregister; S.r er Kulebanes kopi
+const sist={},kopi=o=>JSON.parse(JSON.stringify(o));
+const urortRifle=o=>o.name==="Rifle 1"&&!o.cal&&!Object.values(o.t||{}).some(Boolean)&&!Object.keys(S.z).some(q=>q.split("|")[0]===o.id);
+const fraK=o=>({id:o.id,navn:o.name,cal:o.cal||"",tw:o.v.tw,dir:o.v.dir,sh:o.v.sh,click:o.v.click,lop:o.t.n_l||"",demper:o.t.n_d||"",sikte:o.t.n_s||""});
+const tilK=w=>({id:w.id,name:w.navn||"",cal:w.cal||"",v:{tw:w.tw??8,dir:w.dir||"Høyre",sh:w.sh??5,click:w.click??1},t:{n_l:w.lop||"",n_d:w.demper||"",n_s:w.sikte||""}});
+function tilRegister(){for(const o of S.r){if(urortRifle(o))continue;
+  if(!Vapen.finn(o.id))Vapen.leggTil({...fraK(o),endret:0});
+  else if(sist[o.id]){const ny=fraK(o),for_=fraK(sist[o.id]),d={};for(const k in ny)if(String(ny[k]??"")!==String(for_[k]??""))d[k]=ny[k];
+   if(Object.keys(d).length)Vapen.oppdater(o.id,d)}
+  sist[o.id]=kopi(o)}}
+function fraRegister(){const reg=Vapen.alle();
+ S.r=reg.length?reg.map(tilK):S.r.filter(o=>!Vapen.finn(o.id));
+ if(!S.r.length)S.r=[{id:uid(),name:"Rifle 1",cal:"",v:pick(RK),t:{}}];
+ for(const o of S.r)sist[o.id]=kopi(o)}
+const store=()=>{tilRegister();try{localStorage.setItem("kbS",JSON.stringify(S))}catch(e){}window.Sky&&Sky.endret()};
 sync=()=>{Object.assign(cur("r").v,pick(RK));Object.assign(cur("p").v,pick(PK));if(S.z[key()])S.z[key()]=pick(ZK);store()};
 chkOff=()=>{if(cur("p").chk){delete cur("p").chk;store();run()}};
 v0ok=()=>{if(cur("p").v0c){delete cur("p").v0c;store();run()}};
@@ -316,7 +331,7 @@ zwx=()=>{if(!S.z[key()])P.zwk=key()};
 const put=(k,v)=>{P[k]=v===""?NaN:v;$("i_"+k).value=fmt(v)};
 function unz(){const none=!S.z[key()];$("nz").hidden=!none;$("reg").hidden=!none;
  if(none&&P.zwk!==key()){put("T0",P.T);put("p0",P.p);put("rh0",P.rh)}}
-const CALS=[".22 LR",".222 Rem",".223 Rem","5,6x52R",".22-250 Rem",".243 Win",".25-06 Rem","6,5x47 Lapua","6,5 Creedmoor","6,5x55","6,5x65 RWS",".270 Win",".270 WSM","7x57","7x64","7x65R","7 mm-08 Rem","7 mm PRC","7 mm Rem Mag",".308 Win",".30-06 Sprg",".30 R Blaser",".300 WSM",".300 Win Mag",".300 PRC","8x57 JS","8x57 JRS",".338 Win Mag",".338 Lapua Mag","9,3x57","9,3x62","9,3x74R",".375 H&H Mag"];
+const CALS=Vapen.CALS;
 const other={r:false,p:false};
 const nk=c=>c.toLowerCase().replace(/\s/g,"").replace(/\./g,",").replace(/×/g,"x");
 const fits=o=>{const rc=cur("r").cal;return!rc||o.cal===rc},noPat=()=>!S.p.some(fits);
@@ -358,7 +373,7 @@ const edit=(k,o)=>{const only=k=="p"&&(o===true||noPat());main.classList.toggle(
 $("back").onclick=()=>{delete main.dataset.view;main.classList.remove("only");menu="";lists();scrollTo(0,backY)};
 for(const k of["r","p"])$("v_"+k).onclick=()=>edit(k);$("nzb").onclick=()=>edit("p");
 const choose=(k,id)=>{$("sel_"+k).value=id;$("sel_"+k).onchange()};
-function remove(k,id){S[k]=S[k].filter(o=>o.id!==id);for(const q in S.z)if(q.split("|").includes(id))delete S.z[q];
+function remove(k,id){if(k=="r")Vapen.slett(id);S[k]=S[k].filter(o=>o.id!==id);for(const q in S.z)if(q.split("|").includes(id))delete S.z[q];
  const gone=S["a"+k]===id;if(gone){S["a"+k]=S[k][0].id}load(k=="p"&&!gone)}
 function lists(){for(const k of["r","p"]){const ul=$("ul_"+k),none=k=="p"&&noPat();ul.textContent="";
  $("cn_"+k).textContent=none?"Ingen i "+cur("r").cal:cur(k).name||WORD[k];
@@ -417,17 +432,24 @@ for(const k of["r","p"]){
   if(k=="p"){if(cur("r").cal&&c.cal!==cur("r").cal)o.chk=`${c.name} (${c.cal||"uten kaliber"})`};S[k].push(o);S["a"+k]=o.id;load();$("pn_"+k).focus();$("pn_"+k).select()};
  $("del_"+k).onclick=()=>{const b=$("del_"+k);if(S[k].length<2)return;
   if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Trykk igjen for å slette";return}
-  const id=cur(k).id;S[k]=S[k].filter(o=>o.id!==id);for(const q in S.z)if(q.split("|").includes(id))delete S.z[q];S["a"+k]=S[k][0].id;load()}}
+  const id=cur(k).id;if(k=="r")Vapen.slett(id);S[k]=S[k].filter(o=>o.id!==id);for(const q in S.z)if(q.split("|").includes(id))delete S.z[q];S["a"+k]=S[k][0].id;load()}}
 for(const k of["r","p"]){
  const set=v=>{cur(k).cal=v;store();if(k=="r"){load()}else{names();run()}};
  $("cal_"+k).onchange=()=>{const v=$("cal_"+k).value;other[k]=v=="__";if(other[k]){$("cow_"+k).hidden=false;$("co_"+k).value="";$("co_"+k).focus()}else set(v)};
  $("co_"+k).onchange=()=>{const t=$("co_"+k).value.trim();if(!t)return;other[k]=false;set(CALS.find(c=>nk(c)===nk(t))||t)}}
 $("reg").onclick=()=>{zreg();save();run()};
+$("vkort").onclick=()=>{const o=cur("r");if(!Vapen.finn(o.id))Vapen.leggTil({...fraK(o),endret:Date.now()});
+ Vapen.dialog(Vapen.finn(o.id),()=>{fraRegister();load(true)})};
+tilRegister();fraRegister();
 load();
+const oppfrisk=()=>{fraRegister();load(true)};
+Vapen.vedEndring(oppfrisk);
+addEventListener("pageshow",e=>{if(e.persisted)oppfrisk()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)oppfrisk()});
 const SH=["vz","ang","aj","W","wd","T","p","rh"],msg=t=>$("bkm").textContent=t;let pending=null;
 const calm=()=>{pending=null;$("rs").hidden=true};
 const count=b=>`${b.S.r.length} ${b.S.r.length>1?"rifler":"rifle"}, ${b.S.p.length} ${b.S.p.length>1?"patroner":"patron"}, ${Object.keys(b.S.z).length} innskyting${Object.keys(b.S.z).length==1?"":"er"}`;
-const snap=()=>{calm();save();return{app:"kulebane",v:1,dato:new Date().toISOString(),S,felles:{...pick(SH),wx:P.wx},tabell:tv}};
+const snap=()=>{calm();save();return{app:"kulebane",v:1,vapen:S.r.map(o=>Vapen.finn(o.id)).filter(Boolean),dato:new Date().toISOString(),S,felles:{...pick(SH),wx:P.wx},tabell:tv}};
 $("bkf").onclick=async()=>{const b=snap(),name=`kulebane-${b.dato.slice(0,10)}.txt`,file=new File([JSON.stringify(b)],name,{type:"text/plain"});
  if(navigator.canShare&&navigator.canShare({files:[file]})){msg("Velg «Arkiver i Filer» og så iCloud Drive.");
   try{await navigator.share({files:[file]});return msg(`Delt: ${count(b)}. Sjekk at ${name} ligger i iCloud Drive.`)}
@@ -441,7 +463,7 @@ const parse=x=>{const b=JSON.parse(x.trim()),list=a=>Array.isArray(a)&&a.length&
  if(!obj(b)||b.app!=="kulebane"||!obj(b.S)||!list(b.S.r)||!list(b.S.p)||!obj(b.S.z)||!Object.values(b.S.z).every(obj))throw 0;return b};
 $("rs").onclick=()=>{let b;try{b=parse($("bkt").value)}catch(e){calm();return msg("Fila er ikke en hel sikkerhetskopi fra Kulebane. Ingenting er endret.")}
  if(!pending){pending=1;$("rs").hidden=false;return msg(`Kopi fra ${new Date(b.dato).toLocaleDateString("no")}: ${count(b)}. Alt som ligger i appen nå, blir erstattet. Er du logget inn på skylagring, kan det også bli slettet fra skyen.`)}
- calm();S=b.S;delete P.zwk;const f=obj(b.felles)?b.felles:{};if("W" in f&&!("wd" in f)){f.wd=f.W<0?9:3;f.W=Math.abs(f.W)}for(const k of SH)if(k in f)put(k,f[k]===null?"":f[k]);
+ calm();S=b.S;if(Array.isArray(b.vapen))b.vapen.forEach(Vapen.gjenopprett);for(const o of S.r)if(!urortRifle(o)){Vapen.gjenopprett(fraK(o));delete sist[o.id]}fraRegister();delete P.zwk;const f=obj(b.felles)?b.felles:{};if("W" in f&&!("wd" in f)){f.wd=f.W<0?9:3;f.W=Math.abs(f.W)}for(const k of SH)if(k in f)put(k,f[k]===null?"":f[k]);
  if(obj(f.wx))P.wx=f.wx;else delete P.wx;
  if(obj(b.tabell))for(const k in tv)if(k in b.tabell){tv[k]=b.tabell[k];$(k).value=tv[k]}
  try{localStorage.setItem("kbt",JSON.stringify(tv))}catch(e){}
@@ -496,8 +518,9 @@ Sky.start({app:"kulebane",klar:()=>true,
  urort(fjern){const ut=[];for(const k of["r","p"]){if(![...fjern].some(([id,x])=>id.startsWith(k+":")&&!x.s))continue;
    for(const o of S[k])if(/^(Rifle|Patron) 1$/.test(o.name)&&!o.cal&&!Object.values(o.t).some(Boolean)&&!Object.keys(S.z).some(q=>q.split("|").includes(o.id))&&!fjern.has(k+":"+o.id))ut.push(k+":"+o.id)}return ut},
  bruk(ny,slett){
-  for(const id of slett){const k=id[0],x=id.slice(2);if(k==="z")delete S.z[x];else S[k]=S[k].filter(o=>o.id!==x)}
-  for(const[id,v]of ny){const k=id[0],x=id.slice(2);if(k==="z")S.z[x]=v;else{const i=S[k].findIndex(o=>o.id===x);i<0?S[k].push(v):S[k][i]=v}}
+  for(const id of slett){const k=id[0],x=id.slice(2);if(k==="r")continue;if(k==="z")delete S.z[x];else S[k]=S[k].filter(o=>o.id!==x)}
+  for(const[id,v]of ny){const k=id[0],x=id.slice(2);if(k==="z")S.z[x]=v;else if(k==="r"){if(!urortRifle(v))Vapen.leggTil({...fraK(v),endret:0})}else{const i=S[k].findIndex(o=>o.id===x);i<0?S[k].push(v):S[k][i]=v}}
+  fraRegister();
   for(const k of["r","p"]){if(!S[k].length)S[k]=[{id:uid(),name:WORD[k]+" 1",v:pick(KEYS[k]),t:{}}];if(!S[k].some(o=>o.id===S["a"+k]))S["a"+k]=S[k][0].id}
   try{localStorage.setItem("kbS",JSON.stringify(S))}catch(e){}load(true)}});
 Sky.tegn($("skyboks"));
