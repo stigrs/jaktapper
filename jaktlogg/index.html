@@ -29,6 +29,13 @@ nav button{flex:1;border:0;border-radius:0;padding:14px 4px;color:var(--svak)}
 nav button.on{color:var(--aks);border-top:3px solid var(--aks)}
 [hidden]{display:none!important}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:right;padding:6px 4px;border-bottom:1px solid var(--linje)}td:first-child,th:first-child{text-align:left}
 .tall{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tall div{background:var(--kort);border:1px solid var(--linje);border-radius:14px;padding:10px;text-align:center}.tall b{display:block;font-size:1.5rem}
+/* statistikk: like kolonnebredder i alle tabellene */
+table.st{table-layout:fixed;background:var(--kort);border:1px solid var(--linje);border-radius:10px;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+table.st th,table.st td{padding:9px 6px;vertical-align:top;overflow-wrap:anywhere}table.st tr>:first-child{padding-left:12px}table.st tr>:last-child{padding-right:12px}
+table.st th{font-size:12px;color:var(--svak);font-weight:600}table.st col.n{width:3.6em}table.st col.n:last-child{width:calc(3.6em + 6px)}
+table.st tr:last-child td{border-bottom:0}table.st tr.art td{font-weight:600}table.st tr.kj td:first-child{padding-left:26px;color:var(--svak)}table.st tr.kj td,table.st tr.art.har td{border-bottom:0}table.st tr.kj.sist td{border-bottom:1px solid var(--linje)}table.st tr.kj.sist:last-child td{border-bottom:0}
+table.st td.null{color:var(--svak)}
+.tall div{font-size:13px;line-height:1.25;padding:10px 4px}
 /* mal etter Kulebane */
 body{font:16px -apple-system,system-ui,sans-serif}
 main{max-width:520px;padding-left:16px;padding-right:16px}
@@ -214,22 +221,34 @@ async function hentYr(){
  }catch(e){ut.textContent="Fikk ikke hentet vær. Sjekk nettet og prøv igjen. ("+e.message+")"}
 }
 
+/* tabell med navn og tallkolonner */
+const celle=v=>v?`<td>${v}</td>`:'<td class="null">–</td>';
+const tabell=(hoder,rader)=>`<table class="st"><colgroup><col>${hoder.slice(1).map(()=>'<col class="n">').join("")}</colgroup><tr>${hoder.map(x=>`<th>${x}</th>`).join("")}</tr>${rader}</table>`;
+const rekke=(navn,tall,klasse="")=>`<tr class="${klasse}"><td>${h(navn)}</td>${tall.map(celle).join("")}</tr>`;
+/* en linje per art, med kjønn og alder under. tall er en liste per registrering */
+function arttabell(hoder,poster){
+ const a={};for(const[x,tall]of poster){const g=a[x.art]??={sum:tall.map(()=>0),kj:{}},k=x.kj||"";g.kj[k]??=tall.map(()=>0);tall.forEach((v,i)=>{g.sum[i]+=v;g.kj[k][i]+=v})}
+ const nb=(x,y)=>x[0].localeCompare(y[0],"nb");
+ return tabell(hoder,Object.entries(a).sort(nb).map(([art,g])=>{const u=Object.entries(g.kj).sort(nb);
+  if(u.length===1&&!u[0][0])return rekke(art,g.sum,"art");
+  return rekke(art,g.sum,"art har")+u.map(([k,t],i)=>rekke(k||"Ikke angitt",t,"kj"+(i===u.length-1?" sist":""))).join("")}).join(""));
+}
 function gruppe(navn,k,utenLag){
  const g={};for(const t of filtStat()){const v=t[k]||"Uten";g[v]??={n:0,s:0,f:0,l:0};g[v].n++;if(antSett(t))g[v].s++;g[v].f+=antFelt(t,"meg");g[v].l+=antFelt(t,"laget")}
- return `<h2>${navn}</h2><table><tr><th></th><th>Turer</th><th>Med vilt sett</th><th>Skutt av meg</th>${utenLag?"":"<th>Skutt av laget</th>"}</tr>${Object.entries(g).sort((a,b)=>b[1].n-a[1].n).map(([v,x])=>`<tr><td>${h(v)}</td><td>${x.n}</td><td>${x.s}</td><td>${x.f}</td>${utenLag?"":`<td>${x.l}</td>`}</tr>`).join("")}</table>`;
+ return `<h2>${navn}</h2>`+tabell(["","Turer","Sett","Meg",...(utenLag?[]:["Laget"])],Object.entries(g).sort((a,b)=>b[1].n-a[1].n).map(([v,x])=>rekke(v,[x.n,x.s,x.f,...(utenLag?[]:[x.l])])).join(""));
 }
 let statSesong="";
 const filtStat=()=>db.turer.filter(t=>!statSesong||sesong(t.dato)===statSesong);
 function stat(){
  if(statSesong&&!sesonger().includes(statSesong))statSesong="";
- const l=filtStat(),arter={};l.forEach(t=>t.obs.forEach(o=>arter[artnavn(o)]=(arter[artnavn(o)]||0)+o.ant));
- const skutt={};l.forEach(t=>t.felt.forEach(f=>{const x=skutt[artnavn(f)]??={meg:0,laget:0};x[f.av]+=f.ant;}));
+ const l=filtStat(),sett=l.flatMap(t=>t.obs.map(o=>[o,[o.ant]]));
+ const skutt=l.flatMap(t=>t.felt.map(f=>[f,[f.av==="meg"?f.ant:0,f.av==="laget"?f.ant:0,f.ant]]));
  const tm=l.reduce((s,t)=>s+timer(t),0),uten=l.filter(t=>!timer(t)).length;
  m.innerHTML=`<h1>Statistikk</h1>${valg("statsesong","Alle sesonger",[...new Set(db.turer.map(t=>sesong(t.dato)))].sort(),statSesong)}
  <div class="tall" style="margin-top:8px"><div><b>${l.length}</b>turer</div><div><b>${l.filter(antSett).length}</b>med vilt sett</div><div><b>${l.reduce((s,t)=>s+antFelt(t,"meg"),0)}</b>skutt av meg</div></div>
  <p class="svak">${tm.toLocaleString("nb")} timer registrert${uten?` (${uten} turer mangler klokkeslett)`:""}. Skutt av laget: ${l.reduce((s,t)=>s+antFelt(t,"laget"),0)}.</p>
- <h2>Vilt skutt</h2>${Object.keys(skutt).length?`<table><tr><th>Art</th><th>Skutt av meg</th><th>Skutt av laget</th><th>Totalt</th></tr>${Object.entries(skutt).sort((a,b)=>a[0].localeCompare(b[0],"nb")).map(([a,x])=>`<tr><td>${h(a)}</td><td>${x.meg}</td><td>${x.laget}</td><td>${x.meg+x.laget}</td></tr>`).join("")}</table>`:'<p class="svak">Ingen skutt vilt registrert.</p>'}
- <h2>Vilt sett</h2><table>${Object.entries(arter).sort((a,b)=>a[0].localeCompare(b[0],"nb")).map(([a,n])=>`<tr><td>${h(a)}</td><td>${n}</td></tr>`).join("")}</table>
+ <h2>Vilt skutt</h2>${skutt.length?arttabell(["Art","Meg","Laget","Totalt"],skutt):'<p class="svak">Ingen skutt vilt registrert.</p>'}
+ <h2>Vilt sett</h2>${sett.length?arttabell(["Art","Antall"],sett):'<p class="svak">Ingen vilt sett registrert.</p>'}
  ${gruppe("Terreng","terreng")}${gruppe("Jakttype","type")}${gruppe("Hund","hund")}${gruppe("Våpen og ammunisjon","vaapen",true)}`;
 }
 
