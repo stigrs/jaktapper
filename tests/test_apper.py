@@ -231,7 +231,7 @@ def test_ladenotat_faar_nummer(v):
     nytt()
     assert nummer() == ["27-01", "27-02"]
     g.click("[data-a=edit] >> nth=0") if g.locator("[data-a=edit] >> nth=0").is_visible() else (g.click("details.gr >> nth=0 >> summary"), g.click("[data-a=edit] >> nth=0"))
-    slettet = g.inner_text("#m").split("Ladenotat nr. ")[1][:5]
+    slettet = g.inner_text("#m").split("Ladelot ")[1][:5]
     g.click("[data-a=del]")
     g.wait_for_timeout(700)
     nytt()

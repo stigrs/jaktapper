@@ -203,11 +203,11 @@ notat(){
  const G=grupper();
  return `<select id="flt">${opts([['','Vis alle notater'],...S.profiles.map(p=>[p.id,p.name])],filter)}</select>
  <button class="btn" data-a="new">＋ Legg til ny notatoppføring</button>`+(G.map(g=>gruppe(g,G.length,g.l.sort((a,b)=>b.date.localeCompare(a.date)).map(e=>{const k=e.info||'ku_type',vis=!['ku_type','kr_type','kr_ladn'].includes(k)&&e[k];
- return `<div class="card" data-a="edit" data-id="${e.id}"><b>${e.nr?'Nr. '+esc(e.nr)+' · ':''}${esc(ladning(e))} ${esc(full(e,'kr'))}</b><div>${nd(e.date)} <span style="color:var(--acc)">${'★'.repeat(e.stars||0)}</span></div>${vis?`<div><span class="mu">${INFO[k]}:</span> ${esc(e[k])}</div>`:''}</div>`}).join(''))).join('')||'<p class="mu">Ingen oppføringer ennå.</p>')},
+ return `<div class="card" data-a="edit" data-id="${e.id}"><b>${e.nr?'Lot '+esc(e.nr)+' · ':''}${esc(ladning(e))} ${esc(full(e,'kr'))}</b><div>${nd(e.date)} <span style="color:var(--acc)">${'★'.repeat(e.stars||0)}</span></div>${vis?`<div><span class="mu">${INFO[k]}:</span> ${esc(e[k])}</div>`:''}</div>`}).join(''))).join('')||'<p class="mu">Ingen oppføringer ennå.</p>')},
 tabeller(){
  const G=grupper();
  const rad=e=>(e.res&&e.res.length?e.res:[{}]).map(r=>{const s=stats(r),v=s.avg!=null?fmt(s.avg):e.pa_v0||'–',hm=s.avg!=null&&num(r.havst)?'på '+esc(r.havst)+' m':'';
-  return `<tr data-a="edit" data-id="${e.id}"><td><b>${esc(ladning(e))}</b><small>${e.nr?esc(e.nr)+' · ':''}${esc(e.kr_type||'')} · ${nd(e.date)}</small></td><td>${esc(v)}<small>${hm}</small></td><td>${fmt(s.sd)}<small>${s.es!=null?'ES '+fmt(s.es):''}</small></td><td>${fmt(s.moa,2)}<small>${r.mr?'r '+esc(r.mr):''}</small></td></tr>`}).join('');
+  return `<tr data-a="edit" data-id="${e.id}"><td><b>${esc(ladning(e))}</b><small>${e.nr?'Lot '+esc(e.nr)+' · ':''}${esc(e.kr_type||'')} · ${nd(e.date)}</small></td><td>${esc(v)}<small>${hm}</small></td><td>${fmt(s.sd)}<small>${s.es!=null?'ES '+fmt(s.es):''}</small></td><td>${fmt(s.moa,2)}<small>${r.mr?'r '+esc(r.mr):''}</small></td></tr>`}).join('');
  return `<select id="flt">${opts([['','Alle våpen'],...S.profiles.map(p=>[p.id,p.name])],filter)}</select>
  <h2>Dine testresultater</h2>${G.map(g=>gruppe(g,G.length,`<table class="lt"><tr><th>Ladning</th><th>Fart m/s</th><th>SD</th><th>MOA</th></tr>${g.l.sort((a,b)=>String(a.kr_type).localeCompare(String(b.kr_type),'nb',{numeric:true})||(num(a.kr_ladn)||0)-(num(b.kr_ladn)||0)||a.date.localeCompare(b.date)).map(rad).join('')}</table>`)).join('')||'<p class="mu">Ingen oppføringer ennå.</p>'}
  <h2>Ladedata</h2><p>Appen inneholder ingen ladetabeller. Bruk alltid oppdaterte data fra produsenten:</p>
@@ -231,7 +231,7 @@ function form(){
  return `<div class="line"><span>Vis avanserte innstillinger</span><input type="checkbox" id="adv"${S.adv?' checked':''}></div>
  <select data-k="profile">${opts([['','Uten våpen'],...S.profiles.map(p=>[p.id,p.name])],cur.profile)}</select>
  <button class="btn alt" data-a="padd">＋ Nytt våpen</button>
- <h2>Etikettinfo</h2>${cur.nr?`<p><b>Ladenotat nr. ${esc(cur.nr)}</b></p>`:'<p class="mu">Nummeret settes når du lagrer.</p>'}<div class="row"><label>Dato</label><div class="w"><input type="date" data-k="date" value="${esc(cur.date)}"></div></div>
+ <h2>Etikettinfo</h2>${cur.nr?`<p><b>Ladelot ${esc(cur.nr)}</b></p>`:'<p class="mu">Ladeloten får nummer når du lagrer.</p>'}<div class="row"><label>Dato</label><div class="w"><input type="date" data-k="date" value="${esc(cur.date)}"></div></div>
  <div class="row"><label>Vis på kortet</label><div class="w"><select data-k="info">${opts(Object.entries(INFO),cur.info)}</select></div></div>
  <div>${[1,2,3,4,5].map(i=>`<button class="star" data-a="star" data-id="${i}" aria-label="${i} stjerner">${i<=cur.stars?'★':'☆'}</button>`).join('')}</div>
  ${Object.entries(F).map(([h,f])=>`<h2>${h}</h2>${f.map(field).join('')}`).join('')}
@@ -299,7 +299,7 @@ document.addEventListener('click',async ev=>{
  if(a==='backup')share(`ladelogg-${today()}.json`,JSON.stringify({...S,krutt:Krutt.alle(),vapen:S.profiles.map(p=>Vapen.finn(p.id)).filter(Boolean)}),'application/json');
  if(a==='csv'){const keys=[...Object.values(F),W].flat().flatMap(([k,l,u])=>Array.isArray(u)?[k,k+'_u']:[k]);
   const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&num(v)==null)v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
-  share('ladelogg.csv','\ufeff'+[['nr','dato','våpen',...keys,'stjerner','testnotater','serier'],...S.entries.map(e=>[e.nr,e.date,prof(e.profile).name,...keys.map(k=>e[k]),e.stars,e.testnot,e.res.map(r=>`hastigheter ${shots(r).filter(Boolean).join(' ')}; `+GR.map(([k,l])=>`${l}: ${r[k]||''}`).join('; ')).join(' | ')])].map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')}
+  share('ladelogg.csv','\ufeff'+[['ladelot','dato','våpen',...keys,'stjerner','testnotater','serier'],...S.entries.map(e=>[e.nr,e.date,prof(e.profile).name,...keys.map(k=>e[k]),e.stars,e.testnot,e.res.map(r=>`hastigheter ${shots(r).filter(Boolean).join(' ')}; `+GR.map(([k,l])=>`${l}: ${r[k]||''}`).join('; ')).join(' | ')])].map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')}
 });
 
 document.addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset&&d.dataset.gr)d.open?apne.add(d.dataset.gr):apne.delete(d.dataset.gr)},true);

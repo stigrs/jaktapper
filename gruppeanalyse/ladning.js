@@ -14,7 +14,7 @@ const vaapen=id=>deler("p:").find(p=>p.id===id)?.name||"";
 const liste=()=>deler("e:").sort((a,b)=>String(b.date).localeCompare(String(a.date)));
 function tegn(){const s=$("ladning"),a=liste(),v=s.value;s.textContent="";
  s.add(new Option(a.length?"Velg ladning":"Ingen ladninger hentet",""));
- for(const e of a)s.add(new Option([e.nr,dato(e.date),full(e,"ku")+" "+(e.ku_vekt||""),krutt(e)].filter(x=>x&&x.trim()).join(" · "),e.id));
+ for(const e of a)s.add(new Option([e.nr&&"Lot "+e.nr,dato(e.date),full(e,"ku")+" "+(e.ku_vekt||""),krutt(e)].filter(x=>x&&x.trim()).join(" · "),e.id));
  s.value=v}
 const husk=()=>{try{localStorage.setItem(NOKKEL,JSON.stringify(cache))}catch(e){}};
 /* samme nettleser: les Ladeloggens lager uten å opprette det hvis det mangler */
@@ -36,7 +36,7 @@ $("ladning").onchange=()=>{const e=liste().find(x=>x.id===$("ladning").value);if
  const sett=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new Event("input"))};
  sett("name",[e.ku_kal,kule(e)].filter(Boolean).join(" "));sett("dist","100");
  const d=DIAM.find(([m])=>m.test(e.ku_kal||""));if(d)sett("cal",d[1]);
- sett("info",[["Ladenotat",e.nr],["Våpen",vaapen(e.profile)],["Kule",kule(e)],["Krutt",krutt(e)],["Patronlengde",e.pa_col&&e.pa_col+" "+(e.pa_col_u||"mm")],
+ sett("info",[["Ladelot",e.nr],["Våpen",vaapen(e.profile)],["Kule",kule(e)],["Krutt",krutt(e)],["Patronlengde",e.pa_col&&e.pa_col+" "+(e.pa_col_u||"mm")],
   ["Tennhette",full(e,"te")],["Hylse",[e.hy_prod,e.hy_ladet&&"ladet "+e.hy_ladet+" ganger",e.hy_len&&"lengde "+e.hy_len+" "+(e.hy_len_u||"mm")].filter(Boolean).join(", ")],["Ladet",dato(e.date)]]
   .filter(x=>x[1]).map(x=>x[0]+": "+x[1]).join("\n"))};
 tegn();hent(false);
