@@ -42,7 +42,12 @@ main{max-width:520px;padding-left:16px;padding-right:16px}
 h1{font-size:22px}h1 img{width:30px;height:30px}h2{font-size:16px}
 input:not([type=checkbox]):not([type=file]),select,textarea{background:var(--bg);border-radius:6px;min-height:44px}
 button{border-radius:8px;min-height:44px}.kort{border-radius:10px}
-nav button{padding:6px 2px;font-size:13px}
+nav button{padding:6px 2px}
+.meny{display:block;width:100%;margin:8px 0;background:var(--kort);border:1px solid var(--linje);border-radius:10px}
+button.meny,.meny>summary{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:12px;font-weight:600;text-align:left}
+button.meny::after,.meny>summary::after{content:"›";color:var(--svak);font-size:20px}.meny[open]>summary::after{transform:rotate(90deg)}
+.meny>div{padding:0 12px 12px}.meny .kn button{width:100%}
+.meny .sky{border:0;padding:0;margin:0;background:none}.meny .sky>h2{display:none}
 label.sj,.sj{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:4px;font-size:16px;color:var(--tekst);border-bottom:1px solid var(--linje)}
 .sj input[type=checkbox]{width:22px;height:22px;flex:none}.sj input:checked+span{color:var(--svak);text-decoration:line-through}.sj input:not([type=checkbox]){flex:1}.sj button{flex:none}
 </style>
@@ -255,13 +260,18 @@ function stat(){
  ${gruppe("Terreng","terreng")}${gruppe("Jakttype","type")}${gruppe("Hund","hund")}${gruppe("Våpen og ammunisjon","vaapen",true)}`;
 }
 
+/* Mer er en meny: én rad per emne, og bare det du åpner vises */
+const merApne=new Set();
+const meny=(id,navn,innhold)=>`<details class="meny" data-meny="${id}"${merApne.has(id)?" open":""}><summary>${navn}</summary><div>${innhold}</div></details>`;
+document.addEventListener("toggle",e=>{const id=e.target.dataset?.meny;if(id)e.target.open?merApne.add(id):merApne.delete(id)},true);
 function mer(){
  const terr=[...new Set([...uniq("terreng"),...Object.keys(db.steder)])];
- m.innerHTML=`<h1>Mer</h1>${importsvar()}<div class="kn"><button data-v="liste">Sjekkliste for jakt ›</button></div><h2>Posisjon per terreng (for Yr)</h2>
- ${terr.map(n=>{const s=db.steder[n];return `<div class="kort"><b>${h(n)}</b><div class="r"><input data-pos="${h(n)}" aria-label="Breddegrad, lengdegrad" placeholder="60.1234, 10.1234" value="${s?s.lat+", "+s.lon:""}"><button data-gps="${h(n)}">Bruk min posisjon</button></div></div>`}).join("")||'<p class="svak">Importer eller registrer en tur først.</p>'}
- ${window.skyseksjon?skyseksjon():""}<h2>Sikkerhetskopi</h2><p class="svak">Loggen lagres på denne enheten. Lagre en kopi i Filer/iCloud med jevne mellomrom.</p>
+ m.innerHTML=`<h1>Mer</h1>${importsvar()}<button class="meny" data-v="liste">Sjekkliste for jakt</button>
+ ${meny("pos","Terrengposisjoner",`<p class="svak">Brukes til å hente vær fra Yr.</p>${terr.map(n=>{const s=db.steder[n];return `<div class="kort"><b>${h(n)}</b><div class="r"><input data-pos="${h(n)}" aria-label="Breddegrad, lengdegrad" placeholder="60.1234, 10.1234" value="${s?s.lat+", "+s.lon:""}"><button data-gps="${h(n)}">Bruk min posisjon</button></div></div>`}).join("")||'<p class="svak">Importer eller registrer en tur først.</p>'}`)}
+ ${window.skyseksjon?meny("sky","Skylagring",skyseksjon()):""}
+ ${meny("kopi","Sikkerhetskopi og eksport",`<p class="svak">Loggen lagres på denne enheten. Lagre en kopi i Filer/iCloud med jevne mellomrom.</p>
  <div class="kn"><button class="prim" id="eksp">Lagre kopi (JSON)</button><button id="csv">Eksporter til regneark (CSV)</button></div>
- <label for="imp">Importer JSON (slås sammen med loggen; dine nyere endringer beholdes)</label><input id="imp" type="file" accept=".json,application/json">`;
+ <label for="imp">Importer JSON (slås sammen med loggen; dine nyere endringer beholdes)</label><input id="imp" type="file" accept=".json,application/json">`)}`;
 }
 async function lagreFil(navn,tekst,type){
  const fil=new File([tekst],navn,{type});
