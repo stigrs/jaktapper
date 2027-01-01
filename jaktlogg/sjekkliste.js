@@ -22,7 +22,7 @@ function sjekkVis(){
  const rad=([id,v])=>sjekkRediger
   ?`<div class="sj"><input data-sjtekst="${h(id)}" value="${h(v.tekst)}" aria-label="Punkt"><button data-sjbort="${h(id)}">Fjern</button></div>`
   :`<label class="sj"><input type="checkbox" data-sjav="${h(id)}"${v.av?" checked":""}><span>${h(v.tekst)}</span></label>`;
- m.innerHTML=`<h1>Sjekkliste</h1><p class="svak">${fast.filter(([,v])=>v.av).length} av ${fast.length} pakket, uten «Ekstra».</p>
+ m.innerHTML=`<div class="kn"><button data-v="mer">‹ Mer</button></div><h1>Sjekkliste</h1><p class="svak">${fast.filter(([,v])=>v.av).length} av ${fast.length} pakket, uten «Ekstra».</p>
  ${SJEKK.map(([sek,navn])=>{const l=p.filter(([,v])=>v.sek===sek);
   return `<details class="gr" data-sjsek="${sek}"${sjekkLukket.has(sek)?"":" open"}><summary><span>${navn}</span><span class="svak">${l.filter(([,v])=>v.av).length}/${l.length}</span></summary>${l.map(rad).join("")}${sjekkRediger?`<div class="sj"><input data-sjny="${sek}" placeholder="Nytt punkt" aria-label="Nytt punkt i ${navn}"><button data-sjleggtil="${sek}">Legg til</button></div>`:""}</details>`}).join("")}
  <div class="kn">${sjekkRediger?'<button class="prim" data-sj="ferdig">Ferdig</button>':'<button class="prim" data-sj="null">Nullstill avkryssing</button><button data-sj="rediger">Endre lista</button>'}</div>`}
