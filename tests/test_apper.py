@@ -241,7 +241,7 @@ def test_22_og_hagle_er_alltid_fabrikk(v):
     g.fill("[name=skudd]", "50")
     g.select_option("[name=akt]", "Trening")
     g.select_option("[name=ammo]", "*")
-    assert g.locator("[name=lad]").count() == 0
+    assert g.locator("[name=lad]").count() == 0 and g.locator("[name=bruk]").count() == 0
     g.fill("[name=ammony]", "Testpatron")
     g.click("#f .btn.pri")
     a = [p for p in g.evaluate("JSON.parse(localStorage.getItem('stS'))") if p["type"] == "ammo"]
