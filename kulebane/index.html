@@ -1,0 +1,506 @@
+<!doctype html><html lang="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Kulebane"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="ikon-180.png"><link rel="icon" href="ikon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1f2b1c"><title>Kulebane</title>
+<meta name="claude:search" content="Ballistisk kalkulator på norsk for G1 og G7. Regner ut treffpunkt, klikk på siktet, maksimal point blank range og kulebanetabell, tilpasset mobil.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: én kolonne – avstand og sikte øverst, deretter MPBR, tabell, inndata */
+body{background:var(--bg);color:var(--fg);font:16px -apple-system,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+main,#out{grid-template-columns:minmax(0,1fr)}main{max-width:520px;margin:auto;display:grid;gap:14px}main>*,#out>*{min-width:0}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 8px}summary{font-weight:600}
+.big{font:600 34px ui-monospace,Menlo,monospace}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+small,.dim{color:var(--dim);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc);height:36px}
+label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:8px;font-size:14px}
+input.num,select{width:104px;font-size:16px;padding:6px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;text-align:right}
+#f_m select{width:118px}
+#cal100,#zbtn{margin-top:8px}
+#lib{text-align:left}
+input.bad{border-color:var(--acc);border-width:2px}
+svg{display:block;width:100%;max-width:200px;margin:auto}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font:13px ui-monospace,Menlo,monospace}
+th,td{text-align:right;padding:4px 3px;border-bottom:1px solid var(--line);white-space:nowrap}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:12px 0 0;padding:4px 10px 10px;min-width:0}fieldset.var{border:2px dashed var(--acc)}legend{font-weight:600;font-size:14px;padding:0 4px}
+details.sub{padding:10px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;margin-top:12px}button{font:inherit;padding:9px;width:100%}
+label.note{display:block}textarea{box-sizing:border-box;display:block;width:100%;margin-top:4px;font:16px -apple-system,system-ui,sans-serif;padding:8px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;resize:vertical}
+p.h{margin:8px 0 0;font-weight:600;font-size:14px}
+h3{font-size:15px;margin:16px 0 0;color:var(--acc)}#n_l{width:104px;font-size:16px;padding:6px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;text-align:right}
+select.prof,input.prof{width:65%;min-width:0;font-size:16px;padding:6px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px}.btns{display:flex;gap:8px;margin-top:8px}#nz{margin:0;padding:10px;border:2px solid var(--acc);border-radius:8px;font-weight:600}#reg{margin-top:10px}
+#err{color:var(--acc);font-weight:600}
+.pick{border:1px solid var(--line);border-radius:8px;margin:0 0 8px}.pick summary{padding:10px;display:flex;gap:10px;align-items:baseline}.pick summary span{color:var(--dim);font-weight:400;min-width:52px}.pick summary b{flex:1}.pick summary::after{content:"▾";color:var(--acc)}.pick[open] summary::after{content:"▴"}
+.pick ul{list-style:none;margin:0;padding:0}.pick li{display:flex;flex-wrap:wrap;border-top:1px solid var(--line)}.pick li button{border:0;background:none;color:inherit;font:inherit;width:auto;margin:0;padding:10px;min-height:44px}.pick li .name{flex:1;text-align:left;min-width:0}.pick li .name small{display:block;color:var(--dim)}.pick li.on .name,.pick li.on .name small{color:var(--acc);font-weight:600}.pick li .more{min-width:44px;font-size:20px}.pick .menu{display:flex;width:100%;justify-content:flex-end}.pick .menu button{color:var(--acc)}.pick .menu button:disabled{opacity:.4}
+.pick .add{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--acc);font:inherit;text-align:left;padding:10px;min-height:44px;margin:0}
+[hidden]{display:none!important}
+#bar{display:none;align-items:center;gap:12px}#bar button{width:auto;margin:0;min-height:44px}#bar h2{margin:0}
+#ed_r,#ed_p{display:none}#ed_r>summary,#ed_p>summary{display:none}
+main[data-view]>*{display:none!important}main[data-view]>#bar{display:flex!important}main[data-view]>#err:not([hidden]){display:block!important}main[data-view=r]>#ed_r,main[data-view=p]>#ed_p{display:block!important}
+#gear .btns button{color:var(--acc)}#nzb{display:block;margin-top:8px}
+#clock{display:block;width:200px;height:200px;margin:8px auto;touch-action:none;cursor:pointer}#clock .face{fill:var(--bg);stroke:var(--line);stroke-width:2}#clock text{fill:var(--fg);font-size:15px;text-anchor:middle}#clock #arrow path{stroke:var(--acc);stroke-width:6;fill:none}#clock #arrow .tip{fill:var(--acc);stroke:none}#clock .me{fill:var(--fg)}
+#f_v{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+#f_v>*{grid-column:1/-1;order:5;margin:0}#f_v>label[for=i_wd]{order:1}#f_v>#clock{order:2;margin:0 auto}#f_v>label[for=i_W]{order:3}#f_v>#s_W{order:4}
+#f_v>label[for=i_T],#f_v>label[for=i_p],#f_v>label[for=i_rh],.met .pair label{grid-column:auto;display:flex;flex-direction:column;gap:4px;align-items:stretch;font-size:13px;color:var(--dim);text-align:center}
+#f_v>label[for=i_T],#f_v>label[for=i_p],#f_v>label[for=i_rh]{border-top:1px solid var(--line);padding-top:10px}
+#f_v input.num,.met input.num{color:var(--fg)}#f_v>label[for=i_T] input,#f_v>label[for=i_p] input,#f_v>label[for=i_rh] input,.met .pair input{width:100%;box-sizing:border-box;text-align:center;font-size:18px}
+#clock .face{fill:var(--card)}#clock{width:220px;height:220px}
+.met{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.met .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.met .pair label{margin:0}
+.met button{display:block;width:100%;margin:10px 0 0;min-height:46px;background:var(--acc);border:0;border-radius:8px;color:var(--card);font-weight:600}.met p:empty{display:none}.met small{display:block;margin-top:8px;text-align:center}
+.rng{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.rng label{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0;font-size:13px;color:var(--dim);text-align:center}.rng input.num{width:100%;box-sizing:border-box;text-align:center;font-size:18px;color:var(--fg)}
+@media (max-width:380px){#tb td,#tb tbody th{font-size:16px!important}#tb thead th{font-size:11px!important}}
+.tw{margin:0 -13px}#tb{border-collapse:collapse;width:100%;font-family:-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;font-size:17px;white-space:nowrap}#tb th,#tb td{border:0;padding:9px 2px;text-align:right}
+#tb thead th{font-size:12px;font-weight:600;color:var(--dim);padding:3px}#tb thead tr:first-child th[colspan]{text-align:center;color:var(--acc);border-bottom:1px solid var(--line)}#tb thead th[rowspan]{vertical-align:bottom}#tb thead th.h{color:var(--acc);text-align:right;border-bottom:1px solid var(--line)}#tb thead{border-bottom:2px solid var(--line)}
+#tb tbody tr:nth-child(even){background:var(--bg)}#tb tbody th{font-weight:700;font-size:17px;padding-left:6px;text-align:left}#tb thead th:first-child{text-align:left;padding-left:6px}
+#tb td{font-weight:500;font-size:17px}#tb .g{border-left:1px solid var(--line)}#tb td:last-child,#tb th:last-child{padding-right:6px}
+#hid{display:none}main.only #hid:not([hidden]){display:block}main.only #ed_p>:not(summary):not(#hid){display:none!important}
+/* faner og kompakt skuddbilde */
+main{padding-bottom:64px}#out{display:contents}
+main>h1{order:0}#bar{order:0}#err{order:1;margin:0}#eq{order:2}#warn{order:3}#top{order:4}#res{order:5}#dial{order:6}#more{order:8}#wnow{order:7}#pbr{order:9}#tab,#gear{order:10}#bkd{order:11}#foot{order:12}
+main[data-tab=skudd]>.t-t:not(.t-s),main[data-tab=skudd]>.t-u,main[data-tab=skudd] #tab,main[data-tab=tabell]>.t-s:not(.t-t),main[data-tab=tabell]>.t-u,main[data-tab=tabell] #res,main[data-tab=tabell] #dial,main[data-tab=utstyr]>.t-s,main[data-tab=utstyr]>.t-t,main[data-tab=utstyr]>#out,main[data-tab=tabell]>#foot,main[data-tab=skudd]>#pbr,main[data-tab=tabell]>#pbr,main[data-tab=utstyr]>#pbr,main[data-tab=mpbr]>.t-s:not(.t-t),main[data-tab=mpbr]>.t-u,main[data-tab=mpbr]>#out{display:none!important}
+#eq{display:flex;justify-content:space-between;gap:8px;width:100%;margin:0;padding:8px 12px;min-height:40px;align-items:center;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;font:600 14px -apple-system,system-ui,sans-serif;text-align:left}
+#warn{display:flex;flex-wrap:wrap;gap:6px}#warn button{margin:0;width:auto;flex:1 1 auto;min-height:36px;padding:6px 10px;background:none;color:var(--fg);border:2px solid var(--acc);border-radius:8px;font:600 13px -apple-system,system-ui,sans-serif}
+#nz,#cw{display:none!important}
+#top{padding:10px 14px 4px;border-bottom:0;border-radius:10px 10px 0 0;margin-bottom:-14px}#res{padding:0 14px 8px;border-top:0;border-radius:0 0 10px 10px;text-align:center}#res .big{font-size:44px;line-height:1.1}#res p{margin:4px 0 0}
+#dial{padding:10px}.seg,#tsel{display:flex;justify-content:center;gap:8px}.seg{margin-bottom:10px}.seg button{flex:1}.seg button,#tsel button{margin:0;min-height:40px;min-width:104px;background:var(--bg);color:var(--dim);border:1px solid var(--line);border-radius:8px;font:inherit}.seg button[aria-pressed=true],#tsel button[aria-pressed=true]{color:var(--acc);border-color:var(--acc);font-weight:600}#dial svg{display:block;margin:0 auto}
+#tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+#tabs button{margin:0;border:0;background:none;color:var(--dim);font:600 14px -apple-system,system-ui,sans-serif;min-height:52px;width:auto}#tabs button[aria-current=page]{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+h1{display:flex;align-items:center;gap:8px;height:32px}h1 svg{flex:none;width:30px;height:30px;margin:0;max-width:30px}
+#plot{display:none;width:100%;max-width:none;height:auto;margin:0 0 10px}#plot text{font:11px -apple-system,system-ui,sans-serif;fill:var(--dim)}#plot .win{fill:var(--acc);opacity:.13}#plot .lab{fill:var(--fg);font-weight:700}#plot path{fill:none}#plot .axis{stroke:var(--fg);stroke-width:1.5}#plot .tick{stroke:var(--dim)}#plot .zero{stroke:var(--dim);stroke-dasharray:4 3}#plot .curve{stroke:var(--acc);stroke-width:2.5;stroke-linejoin:round}#plot .pt{fill:var(--fg)}
+.jfl{display:flex;justify-content:space-between;align-items:center;gap:8px}#jf p{margin:8px 0;font-size:13px}#jf table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}#jf th,#jf td{border:1px solid var(--line);padding:5px 8px}#jf thead th{font-size:12px;font-weight:600;vertical-align:bottom}#jf td{font-size:17px}#ji{display:block;width:100%;min-height:44px}
+input.num,select,select.prof,input.prof,#n_l{min-height:44px;box-sizing:border-box}button{min-height:44px}#gear .btns button,#bar button{background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--acc);font-weight:600}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}</style><link rel="stylesheet" href="../felles/mal.css">
+</head><body><main>
+<h1><svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="110" fill="#1f2b1c"/><g fill="none" stroke="#e8ecdf" stroke-width="22"><circle cx="256" cy="256" r="139"/><path d="M256 60V190M256 322V452M60 256H190M322 256H452"/></g><circle cx="256" cy="256" r="19" fill="#ff8a47"/></svg>Kulebane</h1>
+<div id="bar"><button type="button" id="back">‹ Tilbake</button><h2 id="vt"></h2></div>
+<p id="err" class="t-s t-t" hidden></p>
+<button type="button" id="eq" class="t-s t-t"><span id="cn_g"></span><span>›</span></button>
+<div id="warn" class="t-s t-t" hidden></div>
+<section id="gear" class="t-u">
+<h2>Utstyr</h2>
+<details class="pick" id="l_r"><summary><span>Rifle</span><b id="cn_r"></b></summary><ul id="ul_r"></ul><button type="button" class="add" id="add_r">＋ Ny rifle</button></details>
+<select id="sel_r" hidden></select>
+<details class="pick" id="l_p"><summary><span>Patron</span><b id="cn_p"></b></summary><ul id="ul_p"></ul><button type="button" class="add" id="add_p">＋ Ny patron</button></details>
+<select id="sel_p" hidden></select>
+<div class="btns"><button type="button" id="v_r">Vis rifle ›</button><button type="button" id="v_p">Vis patron ›</button></div>
+</section>
+<div id="skyboks" class="t-u" style="order:12"></div>
+<section id="top" class="t-s" aria-label="Avstand">
+<label for="dn">Avstand (m)<input id="dn" class="num" type="text" inputmode="numeric" autocomplete="off" value="200"></label>
+<input id="d" type="range" aria-label="Avstand, glider" min="25" max="500" step="5" value="200">
+</section>
+<details id="more" class="t-s"><summary>Mer<br><small id="angs"></small></summary><div id="f_s"></div></details>
+<details id="wnow" class="t-s"><summary>Vær nå<br><small id="ws1"></small></summary><div id="f_v"></div><div class="met"><div class="pair">
+<label>Skyteretning (°)<input id="az" class="num" type="text" inputmode="decimal" placeholder="0–360"></label>
+<label>Moh.<input id="alt" class="num" type="text" inputmode="decimal" placeholder="fra GPS"></label>
+</div>
+<button id="wx" type="button">Hent vær (Yr)</button>
+<p class="dim" id="ws" role="status"></p>
+<small>Sender posisjonen til <a href="https://api.met.no/">MET Norway</a>. Data <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, omregnet.</small></div></details>
+<p id="cw" class="dim" role="status" hidden></p>
+<p id="nz" role="status" hidden>⚠ Ikke innskutt. Regner med 100 m uten avvik. <button type="button" id="nzb">Legg inn innskyting ›</button></p>
+<div id="out">
+<section id="res" class="t-s">
+<div class="two"><div><div class="big" id="cv"></div><small id="pv"></small></div><div><div class="big" id="ch"></div><small id="ph"></small></div></div>
+<p class="dim" id="info"></p>
+</section>
+<section id="dial" class="t-s">
+<svg viewBox="-106 -106 212 212" role="img" aria-label="Treffpunkt på DFS-skiva for 100 meter"><g id="t_dfs" font-size="8.5" text-anchor="middle"><circle r="100" fill="#fff" stroke="#111" stroke-width=".8"/><circle r="40" fill="#111"/><circle r="5" fill="none" stroke="#fff" stroke-width=".8"/><circle r="10" fill="none" stroke="#fff" stroke-width=".8"/><circle r="20" fill="none" stroke="#fff" stroke-width=".8"/><circle r="30" fill="none" stroke="#fff" stroke-width=".8"/><circle r="40" fill="none" stroke="#111" stroke-width=".8"/><circle r="50" fill="none" stroke="#111" stroke-width=".8"/><circle r="60" fill="none" stroke="#111" stroke-width=".8"/><circle r="70" fill="none" stroke="#111" stroke-width=".8"/><circle r="80" fill="none" stroke="#111" stroke-width=".8"/><circle r="90" fill="none" stroke="#111" stroke-width=".8"/><text x="95" y="2.2" fill="#111">1</text><text x="-95" y="2.2" fill="#111">1</text><text x="0" y="97.2" fill="#111">1</text><text x="0" y="-92.8" fill="#111">1</text><text x="85" y="2.2" fill="#111">2</text><text x="-85" y="2.2" fill="#111">2</text><text x="0" y="87.2" fill="#111">2</text><text x="0" y="-82.8" fill="#111">2</text><text x="75" y="2.2" fill="#111">3</text><text x="-75" y="2.2" fill="#111">3</text><text x="0" y="77.2" fill="#111">3</text><text x="0" y="-72.8" fill="#111">3</text><text x="65" y="2.2" fill="#111">4</text><text x="-65" y="2.2" fill="#111">4</text><text x="0" y="67.2" fill="#111">4</text><text x="0" y="-62.8" fill="#111">4</text><text x="55" y="2.2" fill="#111">5</text><text x="-55" y="2.2" fill="#111">5</text><text x="0" y="57.2" fill="#111">5</text><text x="0" y="-52.8" fill="#111">5</text><text x="45" y="2.2" fill="#111">6</text><text x="-45" y="2.2" fill="#111">6</text><text x="0" y="47.2" fill="#111">6</text><text x="0" y="-42.8" fill="#111">6</text><text x="35" y="2.2" fill="#fff">7</text><text x="-35" y="2.2" fill="#fff">7</text><text x="0" y="37.2" fill="#fff">7</text><text x="0" y="-32.8" fill="#fff">7</text><text x="25" y="2.2" fill="#fff">8</text><text x="-25" y="2.2" fill="#fff">8</text><text x="0" y="27.2" fill="#fff">8</text><text x="0" y="-22.8" fill="#fff">8</text></g><g id="t_rein" style="display:none"><image x="-122.2" y="-113.1" width="203.4" height="203.4" href="data:image/jpeg;base64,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"/></g><circle id="dot" r="4" fill="var(--acc)" stroke="#fff" stroke-width="1"/></svg>
+<p class="dim" id="sc" style="margin:6px 0;text-align:center"></p><div id="tsel" role="group" aria-label="Velg skive"><button type="button" data-k="dfs">DFS-skive</button><button type="button" data-k="rein">Rein</button></div>
+</section>
+<section id="tab" class="t-t"><div id="tmode" class="seg" role="group" aria-label="Velg tabell"><button type="button" data-m="kb">Kulebanetabell</button><button type="button" data-m="jf">Jaktfeltkort</button></div><div id="tkb"><div class="rng"><label>Fra (m)<input id="ta" class="num" type="text" inputmode="numeric"></label><label>Til (m)<input id="tz" class="num" type="text" inputmode="numeric"></label><label>Trinn (m)<input id="ts" class="num" type="text" inputmode="numeric"></label></div><small id="dm" role="status"></small><div class="tw"><table id="tb"></table></div></div><div id="jfw" hidden><label class="jfl" for="jw">Sidevind på kortet (m/s)<input id="jw" class="num" type="text" inputmode="decimal"></label><div id="jf"></div><button type="button" id="ji">Lagre som bilde</button><small id="jm" role="status"></small></div></section>
+</div>
+<section id="pbr"><h2>Point blank range</h2><div id="f_t"></div><p id="mp" style="margin:0 0 10px"></p><svg id="plot" viewBox="0 0 340 250" role="img" aria-label="Kulebane med foreslått innskyting"></svg><button type="button" id="adj">Lagre som ny innskyting</button><small id="adjm" role="status"></small></section>
+<details id="ed_r"><summary>Rediger rifle<br><small id="nsr"></small></summary>
+<h3>Detaljer</h3>
+<label for="pn_r">Navn<input type="text" id="pn_r" class="prof" autocomplete="off" placeholder="Merke, modell"></label>
+<div class="btns" hidden><button type="button" id="new_r">Ny rifle (kopi)</button><button type="button" id="del_r">Slett rifle</button></div>
+<label for="cal_r">Kaliber<select id="cal_r" class="prof"></select></label>
+<label for="co_r" id="cow_r" hidden>Skriv kaliberet<input type="text" id="co_r" class="prof" autocomplete="off"></label>
+<h3>Løp</h3><div id="f_b"></div><label for="n_l">Løpslengde (mm)<input type="text" inputmode="decimal" id="n_l"></label>
+<h3>Lyddemper</h3><label class="note" for="n_d">Beskrivelse<textarea id="n_d" rows="1" placeholder="Merke, modell"></textarea></label>
+<h3>Kikkertsikte</h3><label class="note" for="n_s">Beskrivelse<textarea id="n_s" rows="1" placeholder="Merke, modell"></textarea></label><div id="f_k"></div>
+<small>0,1 mil = 1 · ¼ MOA ≈ 0,73</small>
+</details>
+<details id="ed_p"><summary>Patrondata og innskyting<br><small id="nsp"></small></summary>
+<h3>Detaljer</h3>
+<label for="pn_p">Navn<input type="text" id="pn_p" class="prof" autocomplete="off"></label>
+<div class="btns" hidden><button type="button" id="new_p">Ny patron (kopi)</button><button type="button" id="del_p">Slett patron</button></div>
+<label for="cal_p">Kaliber<select id="cal_p" class="prof"></select></label>
+<label for="co_p" id="cow_p" hidden>Skriv kaliberet<input type="text" id="co_p" class="prof" autocomplete="off"></label>
+<div id="hid" hidden></div>
+<label class="note" for="n_p">Beskrivelse<textarea id="n_p" rows="1" placeholder="Kule, ladning, lot"></textarea></label>
+<fieldset class="var" aria-label="Innskyting"><h3>Innskyting</h3><div id="f_z"></div>
+<button type="button" id="reg">Registrer innskyting</button>
+<h3>Vær ved innskyting</h3><div id="f_w"></div>
+<div id="zwx"><button type="button" id="zbtn">Hent vær (Yr)</button><p class="dim" id="zws" role="status"></p><small class="dim">Henter været akkurat nå der du er. Trykk på skytebanen. Data <a href="https://api.met.no/">MET Norway</a>.</small></div></fieldset>
+<h3>Kuledata</h3><label class="note" for="lib">Hent fra kulebibliotek<select id="lib" style="display:block;width:100%;margin-top:4px"></select></label><small id="libm" role="status"></small><div id="f_m"></div><div id="f_d"></div><div id="f_v0"></div>
+<label for="v100">Målt på 100 m (m/s)<input id="v100" class="num" type="text" inputmode="decimal" autocomplete="off"></label>
+<button type="button" id="cal100">Regn ut V0</button><p class="dim" id="calm" role="status"></p>
+<h3>Stabilitet</h3><p id="sg" role="status"></p>
+</details>
+<details id="bkd" class="t-u"><summary>Sikkerhetskopi</summary>
+<button type="button" id="bkf" style="margin-top:8px">Lagre i iCloud</button>
+<label class="note" for="bkr">Hent kopi fra iCloud<input type="file" id="bkr" accept=".txt,.json,text/plain,application/json" style="display:block;margin-top:4px;max-width:100%;font:inherit"></label>
+<label class="note" for="bkt" hidden>Kopi<textarea id="bkt" rows="4" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></label>
+<p><button type="button" id="rs" hidden>Trykk for å erstatte alt</button></p>
+<p id="bkm" role="status"></p>
+</details>
+<p class="dim" id="foot">Bekreft banen med prøveskyting før jakt.</p>
+</main>
+<nav id="tabs"><button type="button" data-t="skudd">Skudd</button><button type="button" data-t="tabell">Tabell</button><button type="button" data-t="mpbr">MPBR</button><button type="button" data-t="utstyr">Utstyr</button></nav>
+<script src="../felles/sky.js"></script>
+<script>
+const T={"G7":[[0,0.1198],[0.05,0.1197],[0.1,0.1196],[0.15,0.1194],[0.2,0.1193],[0.25,0.1194],[0.3,0.1194],[0.35,0.1194],[0.4,0.1193],[0.45,0.1193],[0.5,0.1194],[0.55,0.1193],[0.6,0.1194],[0.65,0.1197],[0.7,0.1202],[0.725,0.1207],[0.75,0.1215],[0.775,0.1226],[0.8,0.1242],[0.825,0.1266],[0.85,0.1306],[0.875,0.1368],[0.9,0.1464],[0.925,0.166],[0.95,0.2054],[0.975,0.2993],[1,0.3803],[1.025,0.4015],[1.05,0.4043],[1.075,0.4034],[1.1,0.4014],[1.125,0.3987],[1.15,0.3955],[1.2,0.3884],[1.25,0.381],[1.3,0.3732],[1.35,0.3657],[1.4,0.358],[1.5,0.344],[1.55,0.3376],[1.6,0.3315],[1.65,0.326],[1.7,0.3209],[1.75,0.316],[1.8,0.3117],[1.85,0.3078],[1.9,0.3042],[1.95,0.301],[2,0.298],[2.05,0.2951],[2.1,0.2922],[2.15,0.2892],[2.2,0.2864],[2.25,0.2835],[2.3,0.2807],[2.35,0.2779],[2.4,0.2752],[2.45,0.2725],[2.5,0.2697],[2.55,0.267],[2.6,0.2643],[2.65,0.2615],[2.7,0.2588],[2.75,0.2561],[2.8,0.2533],[2.85,0.2506],[2.9,0.2479],[2.95,0.2451],[3,0.2424],[3.1,0.2368],[3.2,0.2313],[3.3,0.2258],[3.4,0.2205],[3.5,0.2154],[3.6,0.2106],[3.7,0.206],[3.8,0.2017],[3.9,0.1975],[4,0.1935],[4.2,0.1861],[4.4,0.1793],[4.6,0.173],[4.8,0.1672],[5,0.1618]],"G1":[[0,0.2629],[0.05,0.2558],[0.1,0.2487],[0.15,0.2413],[0.2,0.2344],[0.25,0.2278],[0.3,0.2214],[0.35,0.2155],[0.4,0.2104],[0.45,0.2061],[0.5,0.2032],[0.55,0.202],[0.6,0.2034],[0.7,0.2165],[0.725,0.223],[0.75,0.2313],[0.775,0.2417],[0.8,0.2546],[0.825,0.2706],[0.85,0.2901],[0.875,0.3136],[0.9,0.3415],[0.925,0.3734],[0.95,0.4084],[0.975,0.4448],[1,0.4805],[1.025,0.5136],[1.05,0.5427],[1.075,0.5677],[1.1,0.5883],[1.125,0.6053],[1.15,0.6191],[1.2,0.6393],[1.25,0.6518],[1.3,0.6589],[1.35,0.6621],[1.4,0.6625],[1.45,0.6607],[1.5,0.6573],[1.55,0.6528],[1.6,0.6474],[1.65,0.6413],[1.7,0.6347],[1.75,0.628],[1.8,0.621],[1.85,0.6141],[1.9,0.6072],[1.95,0.6003],[2,0.5934],[2.05,0.5867],[2.1,0.5804],[2.15,0.5743],[2.2,0.5685],[2.25,0.563],[2.3,0.5577],[2.35,0.5527],[2.4,0.5481],[2.45,0.5438],[2.5,0.5397],[2.6,0.5325],[2.7,0.5264],[2.8,0.5211],[2.9,0.5168],[3,0.5133],[3.1,0.5105],[3.2,0.5084],[3.3,0.5067],[3.4,0.5054],[3.5,0.504],[3.6,0.503],[3.7,0.5022],[3.8,0.5016],[3.9,0.501],[4,0.5006],[4.2,0.4998],[4.4,0.4995],[4.6,0.4992],[4.8,0.499],[5,0.4988]]};
+const F=[["model","Dragmodell","G7",["G7","G1"]],["bc7","BC (G7)",.29,.05,1.2],["bc1","BC (G1)",.57,.05,1.5],["v0","V0 (m/s)",820,200,1500],["m","Kulevekt (g)",9.1,1,50],
+["sh","Siktehøyde (cm)",5,0,15],["z","Innskytingsavstand (m)",100,25,1000,1],["click","Klikk (cm per 100 m)",1,.05,10],["mx","Avvik høyre (cm)",0,-200,200],["my","Avvik høyt (cm)",0,-200,200],
+["W","Vind (m/s)",0,0,30],["wd","Vind fra (kl.)",3,0,12],["T","Temp. (°C)",5,-40,50],["p","Trykk (hPa)",1000,500,1100],["rh","Fukt (%)",70,0,100],["T0","Temperatur (°C)",5,-40,50],["p0","Lufttrykk (hPa)",1000,500,1100],["rh0","Luftfuktighet (%)",70,0,100],["ang","Skuddvinkel (°)",0,-60,60],
+["tw","Stigning (tommer)",8,5,20],["dir","Dreieretning","Høyre",["Høyre","Venstre"]],["dia","Kulediameter (mm)",6.7,4,15],["len","Kulelengde (mm)",34.5,10,60],["vz","Treffområde (cm)",8,1,100],["aj","Aerodynamisk hopp","Av",["Av","På"]]];
+function calc(p){
+ const tab=T[p.model],bc=p.model=="G1"?p.bc1:p.bc7;
+ const air=(t,pr,rh)=>{const es=rh/100*6.112*Math.exp(17.62*t/(243.5+t)),K=t+273.15,rho=(pr-es)*100/(287.05*K)+es*100/(461.5*K);return{v:p.v0,rho,c:Math.sqrt(1.4*287.05*K/(1-.378*es/pr)),k:Math.PI*rho/(8*bc*703.07)}};
+ const now=air(p.T,p.p,p.rh),day=air(p.T0,p.p0,p.rh0);
+ const wa=(p.wd%12)*Math.PI/6,hw=p.W*Math.cos(wa),cw=-p.W*Math.sin(wa);
+ const path=(phi,{v:v0,c,k},h=0)=>{const cd=v=>{const M=Math.abs(v)/c;let i=0;while(i<tab.length-1&&tab[i+1][0]<=M)i++;const a=tab[i],b=tab[i+1];return b?a[1]+(M-a[0])*(b[1]-a[1])/(b[0]-a[0]):a[1]};
+  const s=Math.sin(phi),co=Math.cos(phi),o={v:[v0],t:[0],y:[-p.sh/100]};let v=v0,t=0,n=0,y=o.y[0],D=x=>k*cd(x+h)*(x+h)**2/x,mid=x=>x-.5*(D(x)+9.81*s/x),vm=mid(v);
+  for(let i=1;i<=1000;i++){v=v-D(vm)-9.81*s/vm;t+=1/vm;const n2=n-9.81*co/(vm*vm);y+=(n+n2)/2;n=n2;vm=mid(v);o.v.push(v);o.t.push(t);o.y.push(y)}return o};
+ const flat=path(0,day),inc=path(p.ang*Math.PI/180,now,hw),wf=path(0,now,hw),z=path(0,day),tn=-z.y[p.z]/p.z;
+ const l=p.dia/25.4,L=p.len/p.dia,tc=p.tw*25.4/p.dia;
+ const sgAt=({rho,v})=>30*p.m*15.4324/(tc*tc*l**3*L*(1+L*L))*Math.cbrt(v/.3048/2800)*(1.225/rho),sg=p.len>0?sgAt(now):null;
+ const spin=(t,g=sg)=>g===null?0:(p.dir=="Venstre"?-1:1)*1.25*(g+1.2)*t**1.83*2.54;
+ const eh=(p.mx-spin(z.t[p.z],sg===null?null:sgAt(day)))/p.z*10,ev=(p.my-(z.y[p.z]+p.z*tn)*100)/p.z*10;
+ // aerodynamisk hopp (Litz): MOA per mph sidevind; høyrevridd løp og vind fra høyre gir treff høyt. cm per 100 m
+ const jump=p.aj=="På"&&sg!==null?(p.dir=="Venstre"?1:-1)*cw/.44704*(.01*sg-.0024*L+.032)*2.9089:0;
+ const R=p.vz/200;let tm=Infinity;for(let x=1;x<=1000;x++)tm=Math.min(tm,(R-flat.y[x])/x);
+ const H=flat.y.map((y,x)=>y+x*tm),top=H.indexOf(Math.max(...H));
+ let far=null;for(let x=top+1;x<=1000;x++)if(H[x]<-R){far=x-1;break}
+ const near=H.findIndex(h=>h>=-R);let z1=H.findIndex(h=>h>=0),z2=null;for(let x=z1;x<=1000;x++)if(H[x]<0){z2=x-1;break}
+ const at=x=>{const v=(inc.y[x]+x*tn)*100+ev*x/10+jump*x/100,h=cw*(wf.t[x]-(x+hw*wf.t[x])/(now.v+hw))*100+eh*x/10+spin(inc.t[x]);return{v,h,vel:inc.v[x],E:.0005*p.m*inc.v[x]**2,cu:-v/(p.click*x/100),cr:-h/(p.click*x/100)}};
+ return{at,far,near,z2,H,h100:H[100]*100,side:-eh*10/p.click,toM:(H[100]*100-((flat.y[100]+100*tn)*100+ev*10))/p.click,sg}
+}
+if(typeof document=="undefined"){const p={};F.forEach(f=>p[f[0]]=f[2]);const r=calc(p);console.log(r.at(300),r.at(500),r.near,r.far,r.z2,r.h100,r.toM,r.sg)}else{
+const $=i=>document.getElementById(i);
+const num=s=>{s=String(s).replace(/\s/g,"").replace(",",".").replace("−","-");return s===""?NaN:Number(s)},fmt=v=>v===null||Number.isNaN(v)?"":String(v).replace(".",",");let P={};F.forEach(f=>P[f[0]]=f[2]);
+try{const q=JSON.parse(localStorage.getItem("kb")||"{}");if(Object.keys(q).length&&!q.ver){if(q.mx===3&&q.my===2)q.mx=q.my=0;if(q.W===3)q.W=0}if("W" in q&&!("wd" in q)){q.wd=q.W<0?9:3;q.W=Math.abs(q.W)}if(q.ver<3&&q.vz===15)q.vz=8;Object.assign(P,q);for(const k of["T","p","rh"])if(k in q&&!(k+"0" in q))P[k+"0"]=q[k]}catch(e){}
+P.ver=3;
+let sync=()=>{},chkOff=()=>{},v0ok=()=>{};
+const save=()=>{sync();try{localStorage.setItem("kb",JSON.stringify(P))}catch(x){}},WX=["W","wd","T","p","rh"];
+const RK=["tw","dir","sh","click"],PK=["m","v0","model","bc7","bc1","dia","len"],ZK=["z","mx","my","T0","p0","rh0"];let zreg=()=>{},zwx=()=>{};
+const G={f_s:"ang aj",f_t:"vz",f_b:"tw dir",f_k:"sh click",f_z:"z mx my",f_w:"T0 p0 rh0",f_m:"m model bc7 bc1",f_d:"dia len",f_v0:"v0",f_v:"W wd T p rh"};
+for(const g in G)$(g).innerHTML=G[g].split(" ").map(k=>F.find(f=>f[0]==k)).map(f=>`<label for="i_${f[0]}">${f[1]}${Array.isArray(f[3])?`<select id="i_${f[0]}">${f[3].map(o=>`<option>${o}</option>`).join("")}</select>`:`<input type="text" class="num" autocomplete="off" inputmode="${f[3]<0?"text":"decimal"}" id="i_${f[0]}">`}</label>`).join("");
+F.forEach(f=>{const e=$("i_"+f[0]);if(PK.includes(f[0]))e.addEventListener("input",()=>{chkOff();if(f[0]=="v0")v0ok()});e.value=fmt(P[f[0]]);e.oninput=ev=>{adjOff();if(["z","mx","my"].includes(f[0]))zreg();else if(ZK.includes(f[0]))zwx();if(ev&&WX.includes(f[0])){const w=P.wx&&P.wx.src=="MET"?P.wx:{src:"hånd",t:Date.now()};w.hand=true;if(f[0]=="W"||f[0]=="wd")delete w.s;P.wx=w;if($("ws"))$("ws").textContent=""}P[f[0]]=Array.isArray(f[3])?e.value:num(e.value);save();run()}});
+const SL={W:["Vindstyrke, glider",0,20,.5],ang:["Skuddvinkel, glider",-45,45,1]};
+for(const k in SL){const[t,a,b,st]=SL[k],r=document.createElement("input");r.type="range";r.id="s_"+k;r.min=a;r.max=b;r.step=st;r.setAttribute("aria-label",t);$("i_"+k).parentElement.after(r);
+ r.oninput=()=>{const e=$("i_"+k);e.value=fmt(Number(r.value));e.oninput({})}}
+// vindretning som klokke: trykk eller dra, halve timer
+$("i_wd").parentElement.insertAdjacentHTML("afterend",`<svg id="clock" viewBox="-100 -100 200 200" role="slider" tabindex="0" aria-label="Vind fra, klokke" aria-valuemin="1" aria-valuemax="12"><circle r="96" class="face"/>${Array.from({length:12},(_,i)=>{const h=i+1,a=h*Math.PI/6;return`<text x="${(78*Math.sin(a)).toFixed(1)}" y="${(5.5-78*Math.cos(a)).toFixed(1)}">${h}</text>`}).join("")}<g id="arrow"><path d="M0 -62V-22"/><path class="tip" d="M0 -10L-10 -28H10Z"/></g><circle r="5" class="me"/></svg>`);
+const clock=$("clock"),setwd=h=>{h=((Math.round(h*2)/2)%12+12)%12||12;const e=$("i_wd");e.value=fmt(h);e.oninput({})};
+const aim=ev=>{const b=clock.getBoundingClientRect(),x=ev.clientX-b.left-b.width/2,y=ev.clientY-b.top-b.height/2;if(Math.hypot(x,y)>8)setwd(Math.atan2(x,-y)*6/Math.PI)};
+clock.onpointerdown=ev=>{clock.setPointerCapture(ev.pointerId);aim(ev)};clock.onpointermove=ev=>{if(clock.hasPointerCapture(ev.pointerId))aim(ev)};
+clock.onkeydown=ev=>{const d={ArrowRight:.5,ArrowUp:.5,ArrowLeft:-.5,ArrowDown:-.5}[ev.key];if(d&&Number.isFinite(P.wd)){ev.preventDefault();setwd(P.wd+d)}};
+const slide=()=>{for(const k in SL)if(Number.isFinite(P[k]))$("s_"+k).value=P[k];
+ if(Number.isFinite(P.wd)){$("arrow").setAttribute("transform",`rotate(${P.wd*30})`);clock.setAttribute("aria-valuenow",P.wd)}};
+let newV0=null;const c0=()=>{newV0=null;$("cal100").textContent="Regn ut V0";$("calm").textContent=""};
+$("v100").oninput=c0;$("back").addEventListener("click",()=>{$("v100").value="";c0()});
+$("cal100").onclick=()=>{const m=$("calm");
+ if(newV0){const v=newV0,e=$("i_v0");e.value=fmt(v);e.oninput();chkOff();v0ok();c0();m.textContent=`V0 er satt til ${v} m/s.`;return}
+ const v=num($("v100").value);if(!(v>=150&&v<=1400))return m.textContent="Skriv målt hastighet, 150–1400 m/s.";
+ const at=v0=>calc({...P,v0,W:0,ang:0}).at(100).vel;let a=150,b=1600;
+ for(let i=0;i<25;i++){const x=(a+b)/2;if(at(x)<v)a=x;else b=x}
+ const x=Math.round(a);if(!Number.isFinite(at(x))||Math.abs(at(x)-v)>2||x<200||x>1500)return m.textContent="Kan ikke beregnes. Sjekk kuledata og vær.";
+ newV0=x;$("cal100").textContent="Bruk denne";m.textContent=`V0 = ${x} m/s (nå ${fmt(P.v0)}). Regnet med «Vær nå».`};
+let R,armed=0,zfetch=null;const adjOff=()=>{armed=0;$("adj").textContent="Lagre som ny innskyting";$("adjm").textContent=""};
+$("adj").onclick=()=>{if(!armed){armed=1;$("adj").textContent="Ja, siktet er skrudd – lagre";$("adjm").textContent="Skru først. Gammelt avvik slettes.";return}
+ const z=R.z2,set=(k,v)=>{const e=$("i_"+k);e.value=fmt(v);e.oninput()};
+ set("z",z);set("mx",0);set("my",0);
+ const msg=t=>$("adjm").textContent=`Lagret: innskutt på ${z} m. ${t} Prøveskyt.`;
+ if(!zfetch)return msg("Sjekk «Vær ved innskyting».");
+ // verdiene ved innskyting står til Yr svarer, og blir stående hvis henting feiler
+ zfetch((t,ok)=>msg(ok===undefined?"Henter vær fra Yr …":ok?`Vær fra Yr: ${t}`:`${t} Vær ved innskyting er ikke endret.`))};
+const wxText=()=>{const w=P.wx;if(!w)return"eksempel";
+ const d=new Date(w.t),age=(Date.now()-w.t)/36e5,when=d.toLocaleString("no",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
+ return(age>3?"⚠ gammelt, ":"")+(w.src=="MET"?"MET ":"manuelt ")+when+(w.src=="MET"&&w.hand?", endret":"")};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("out").hidden)run()});
+const n=(x,d=1)=>{const r=+x.toFixed(d)||0;return(r>0?"+":"")+fmt(r.toFixed(d))};
+let target="dfs";try{if(localStorage.getItem("kbtarget")=="rein")target="rein"}catch(e){}
+function pickTarget(){for(const b of $("tsel").children)b.setAttribute("aria-pressed",b.dataset.k==target);
+ $("t_dfs").style.display=target=="dfs"?"":"none";$("t_rein").style.display=target=="rein"?"":"none";
+ $("dial").querySelector("svg").setAttribute("viewBox",target=="rein"?"-122.2 -113.1 203.4 203.4":"-106 -106 212 212");
+ $("dial").querySelector("svg").setAttribute("aria-label",target=="rein"?"Treffpunkt på framparten av en rein":"Treffpunkt på DFS-skiva for 100 meter")}
+$("tsel").onclick=e=>{const k=e.target.dataset.k;if(!k)return;target=k;try{localStorage.setItem("kbtarget",k)}catch(x){}pickTarget();show()};
+pickTarget();
+function show(){const x=num($("dn").value),ok=Number.isInteger(x)&&x>=1&&x<=1000;$("dn").classList.toggle("bad",!ok);
+ if(!R||$("out").hidden)return;
+ $("dot").style.display=ok?"":"none";
+ if(!ok){$("cv").textContent=$("ch").textContent="–";$("pv").textContent=$("ph").textContent="";$("sc").textContent="";$("info").textContent="Avstand: 1–1000 m.";return}
+ const a=R.at(x);
+ const rn=target=="rein",d=Math.hypot(a.h,a.v),out=rn?a.h<-59||a.h>38||a.v>54||a.v<-43:d>30,f=rn?2:(out?30/d:1)*10/3;
+ $("dot").setAttribute("cx",rn?Math.max(-118,Math.min(76,a.h*f)):a.h*f);$("dot").setAttribute("cy",rn?Math.max(-109,Math.min(86,-a.v*f)):-a.v*f);$("dot").setAttribute("fill",out?"none":"var(--acc)");$("dot").setAttribute("stroke",out?"var(--acc)":"#fff");$("dot").setAttribute("stroke-width",out?2:1);
+ $("sc").textContent=out?`⚠ Utenfor ${rn?"figuren":"skiva"}: ${Math.round(d)} cm`:!rn?"DFS-skive 100 m":d>15?`⚠ Utenfor treffsirkelen: ${Math.round(d)} cm fra midten`:"Treffsirkel 30 cm";
+ $("cv").textContent=(a.cu>=0?"↑ ":"↓ ")+Math.abs(Math.round(a.cu));$("ch").textContent=(a.cr>=0?"→ ":"← ")+Math.abs(Math.round(a.cr));
+ $("pv").textContent="klikk · "+n(a.v,0)+" cm";$("ph").textContent="klikk · "+n(a.h,0)+" cm";
+ $("info").textContent=`${Math.round(a.vel)} m/s, ${Math.round(a.E)} J`;
+ $("sg").textContent=R.sg===null?"Uten kulelengde beregnes ikke stabilitet og spinndrift.":`Sg ${fmt(R.sg.toFixed(2))} (${R.sg<1?"ustabil":R.sg<1.4?"marginal":"stabil"}). Spinndrift er med.`}
+function plot(){const g=$("plot");if($("out").hidden||!R||!R.far||!(R.near>=0)){g.innerHTML="";g.style.display="none";return}
+ g.style.display="block";const w=P.vz/2,h=R.H.map(v=>v*100);let end=R.far;while(end<h.length-1&&h[end]>-w*1.05)end++;
+ const top=Math.ceil(1.5*w),bot=Math.floor(Math.min(-1.5*w,h[0]*1.1)),xs=[10,20,40,50,100,200].find(s=>end/s<=6)||200,xm=Math.ceil(end*1.08/xs)*xs;
+ const X=x=>36+x/xm*292,Y=v=>10+(top-v)/(top-bot)*200,f=v=>v.toFixed(1);
+ let o=`<rect class="win" x="36" y="${f(Y(w))}" width="292" height="${f(Y(-w)-Y(w))}"/>`;
+ for(const v of[w,w/2,0,-w/2,-w])o+=`<path class="${v?"tick":"zero"}" d="M${v?32:36} ${f(Y(v))}H${v?36:328}"/><text x="29" y="${f(Y(v)+4)}" text-anchor="end">${fmt(+v.toFixed(1))}</text>`;
+ for(let x=0;x<=xm;x+=xs)o+=`<path class="tick" d="M${f(X(x))} 210v4"/><text x="${f(X(x))}" y="226" text-anchor="middle">${x}</text>`;
+ o+=`<path class="axis" d="M36 8V210H330"/><text x="182" y="244" text-anchor="middle">m</text><text x="4" y="14">cm</text>`;
+ o+=`<path class="curve" d="M${h.slice(0,end+1).map((v,x)=>f(X(x))+" "+f(Y(v))).join("L")}"/>`;
+ for(const x of[R.z2,R.far])if(x){const low=x==R.far;o+=`<circle class="pt" cx="${f(X(x))}" cy="${f(Y(h[x]))}" r="4"/><text class="lab" x="${f(X(x)+(low?0:6))}" y="${f(Y(h[x])+(low?18:-7))}" text-anchor="${low?"middle":"start"}">${x} m</text>`}
+ g.innerHTML=o}
+function run(){run_();plot();libList();libShow();warnline();$("angs").textContent=`Skuddvinkel ${fmt(P.ang)}° · hopp ${P.aj!="På"?"av":P.len>0?"på":"krever kulelengde"}`}
+function run_(){if(newV0)c0();slide();unz();const off=P.model=="G1"?"bc7":"bc1";for(const k of["bc1","bc7"])$("i_"+k).parentElement.hidden=k==off;
+ const bad=F.filter(f=>{if(f[0]==off)return false;const v=P[f[0]],empty=v==null||Number.isNaN(v),ok=(empty&&(f[0]=="len"||f[0]=="bc7"&&P.model=="G1"||f[0]=="bc1"&&P.model=="G7"))||(Array.isArray(f[3])?f[3].includes(v):Number.isFinite(v)&&v>=f[3]&&v<=f[4]&&(!f[5]||Number.isInteger(v)));$("i_"+f[0]).classList.toggle("bad",!ok);return!ok});
+ $("err").hidden=!bad.length;$("out").hidden=!!bad.length;
+ if(bad.length){$("mp").textContent="–";$("adj").hidden=true;if(!calib())$("err").textContent="Sjekk: "+bad.map(f=>f[1]+(f[3].length?"":` (${f[3]} til ${f[4]}${f[5]?", heltall":""})`)).join("; ");return}
+ if(calib()){$("mp").textContent="–";$("adj").hidden=true;return}
+ R=calc(P);show();
+ $("ws1").textContent=`${fmt(P.T)} °C, ${fmt(P.p)} hPa, ${fmt(P.rh)} %, ${fmt(P.W)} m/s kl. ${fmt(P.wd)} · ${wxText()}`;
+ const dirs=(v,a,b)=>{const k=Math.round(v);return k?`${Math.abs(k)} klikk ${k>0?a:b}`:""},adj=[dirs(R.toM,"opp","ned"),dirs(R.side,"til høyre","til venstre")].filter(Boolean).join(" og ");
+ const good=R.far&&R.near>=0;
+ $("mp").innerHTML=good?`<span class="big">${R.far} m</span><br>${adj?"Forslag på":"På"} 100 m: ${n(R.h100,0)} cm${adj?` (${adj})`:""}`:"Kan ikke beregnes.";
+ $("adj").hidden=!(good&&R.z2>=25&&R.z2<=1000&&(adj||Math.abs(P.z-R.z2)>2));
+ let h='<thead><tr><th rowspan="2">m</th><th colspan="2" class="g">Klikk</th><th colspan="2" class="g">Treff (cm)</th><th class="g h">Hastighet</th><th class="g h">Energi</th></tr><tr><th class="g">høyde</th><th>side</th><th class="g">høyde</th><th>side</th><th class="g">m/s</th><th class="g">J</th></tr></thead><tbody>';
+ const clk=(v,a,b)=>{const k=Math.round(v);return k?`${k>0?a:b} ${Math.abs(k)}`:"0"};
+ const [a0,a1,st]=["ta","tz","ts"].map(k=>num($(k).value)),ok=[a0,a1,st].every(Number.isInteger)&&a0>=1&&a1<=1000&&a0<=a1&&st>=5;
+ const ds=[];if(ok){for(let x=a0;x<=a1;x+=st)ds.push(x);if(ds[ds.length-1]!==a1)ds.push(a1)}
+ $("dm").textContent=ok?"":"1–1000 m, trinn minst 5.";
+ for(const x of ds){const a=R.at(x);h+=`<tr><th scope="row">${x}</th><td class="g k">${clk(a.cu,"↑","↓")}</td><td class="k">${clk(a.cr,"→","←")}</td><td class="g">${n(a.v,0)}</td><td>${n(a.h,0)}</td><td class="g">${Math.round(a.vel)}</td><td class="g d">${Math.round(a.E)}</td></tr>`}
+ $("tb").innerHTML=h+"</tbody>";card()}
+const JF=[30,50,75,100,125,150,175,200];let jfd=null;
+let jfm="kb",jw="4";try{jfm=localStorage.getItem("kbtm")=="jf"?"jf":"kb";jw=localStorage.getItem("kbjw")||"4"}catch(e){}
+function pickMode(){for(const b of $("tmode").children)b.setAttribute("aria-pressed",b.dataset.m==jfm);$("tkb").hidden=jfm!="kb";$("jfw").hidden=jfm!="jf"}
+function card(){const w=num($("jw").value),ok=w>=0&&w<=20;$("jw").classList.toggle("bad",!ok);$("ji").disabled=!ok;$("jm").textContent="";jfd=null;
+ if(!ok){$("jf").textContent="Vind: 0–20 m/s.";return}
+ const A=calc({...P,ang:0,aj:"Av",W:w,wd:3}),B=calc({...P,ang:0,aj:"Av",W:w,wd:9}),title=$("cn_g").textContent,name=title.replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"})[c]);
+ let h=`<p><b>${name}</b><br>Innskutt ${P.z} m · ${fmt(P.click)} cm/klikk · ${fmt(P.T)} °C, ${fmt(P.p)} hPa</p><table><thead><tr><th>m</th><th>Høyde<br>klikk</th><th>Vind ${fmt(w)} m/s<br>klikk</th><th>Sirkel<br>min. cm</th></tr></thead><tbody>`;
+ jfd={title,sub:`Innskutt ${P.z} m · ${fmt(P.click)} cm/klikk · ${fmt(P.T)} °C, ${fmt(P.p)} hPa`,w:fmt(w),rows:[]};
+ for(const x of JF){const e=Math.round(A.at(x).cu),d=Math.round(Math.abs(A.at(x).h-B.at(x).h)/2/(P.click*x/100));const r=[x,e?(e>0?"↑ ":"↓ ")+Math.abs(e):"0",d,fmt(+(Math.ceil(x/12*10-1e-9)/10).toFixed(1))];jfd.rows.push(r);h+=`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`}
+ $("jf").innerHTML=h+"</tbody></table><p>Full sidevind: skru mot vinden. Sirkel: minste innersirkel liggende (NJFF).</p>"}
+$("tmode").onclick=e=>{const m=e.target.dataset.m;if(!m)return;jfm=m;try{localStorage.setItem("kbtm",m)}catch(x){}pickMode()};
+$("jw").value=jw;$("jw").oninput=()=>{try{localStorage.setItem("kbjw",$("jw").value)}catch(e){}if(!$("out").hidden)card()};
+function cardImage(){const W=1080,top=250,rh=132,H=top+120+rh*jfd.rows.length+150,c=document.createElement("canvas");c.width=W;c.height=H;
+ const g=c.getContext("2d"),F="-apple-system,system-ui,sans-serif",text=(t,x,y,size,bold,al="right",max)=>{g.font=`${bold?700:400} ${size}px ${F}`;g.textAlign=al;g.fillText(t,x,y,max)};
+ g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle="#000";
+ text(jfd.title.replace(/\s*›\s*$/,""),40,90,54,1,"left",1000);text(jfd.sub,40,160,36,0,"left",1000);
+ const X=[40,240,500,780,1040],y0=top,bottom=y0+120+rh*jfd.rows.length;
+ [["","m"],["Høyde","klikk"],[`Vind ${jfd.w} m/s`,"klikk"],["Sirkel","min. cm"]].forEach((h,i)=>{text(h[0],X[i+1]-24,y0+48,34,1);text(h[1],X[i+1]-24,y0+96,34,1)});
+ jfd.rows.forEach((r,j)=>{const y=y0+120+rh*j;if(j%2){g.fillStyle="#e8e8e8";g.fillRect(40,y,1000,rh);g.fillStyle="#000"}r.forEach((v,i)=>text(String(v),X[i+1]-24,y+90,i<2?72:60,i<2))});
+ g.lineWidth=2;g.beginPath();for(const x of X){g.moveTo(x,y0);g.lineTo(x,bottom)}for(const y of[y0,...jfd.rows.map((r,j)=>y0+120+rh*j),bottom]){g.moveTo(40,y);g.lineTo(1040,y)}g.stroke();
+ text("Full sidevind: skru mot vinden.",40,bottom+60,36,0,"left");text("Sirkel: minste innersirkel liggende (NJFF).",40,bottom+112,36,0,"left");return c}
+$("ji").onclick=async()=>{const say=t=>$("jm").textContent=t;if(!jfd)return;
+ const bin=atob(cardImage().toDataURL("image/png").split(",")[1]),file=new File([Uint8Array.from(bin,c=>c.charCodeAt(0))],"jaktfeltkort.png",{type:"image/png"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){say("Velg «Arkiver bilde».");
+  try{await navigator.share({files:[file]});return say("Delt. Sjekk at bildet ligger i Bilder.")}catch(e){if(e.name=="AbortError")return say("Avbrutt. Bildet er ikke lagret.")}}
+ if(window.self!==window.top)return say("Kan ikke lagre fil her. Bruk appen i Safari.");
+ const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);say("Lastet ned jaktfeltkort.png.")};
+pickMode();
+let tv={ta:50,tz:600,ts:50};try{Object.assign(tv,JSON.parse(localStorage.getItem("kbt")||"{}"))}catch(e){}
+for(const k in tv){$(k).value=tv[k];$(k).oninput=()=>{tv[k]=$(k).value;try{localStorage.setItem("kbt",JSON.stringify(tv))}catch(e){}if(!$("out").hidden)run()}}
+const first=i=>$(i).value.split("\n")[0].trim(),NT={r:["n_s","n_l","n_d"],p:["n_p"]},WORD={r:"Rifle",p:"Patron"},KEYS={r:RK,p:PK};
+const pick=ks=>Object.fromEntries(ks.map(k=>[k,P[k]])),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+let S=null;try{S=JSON.parse(lsg("kbS"))}catch(e){}
+if(!S||!S.r||!S.r.length||!S.p||!S.p.length){
+ const old=lsg("kb")!==null,mk=k=>{const t=Object.fromEntries(NT[k].map(i=>[i,lsg("kb"+i)||""]));return{id:uid(),name:(lsg("kbn_"+k)||"").split("\n")[0].trim()||WORD[k]+" 1",v:pick(KEYS[k]),t}};
+ S={r:[mk("r")],p:[mk("p")],z:{}};S.ar=S.r[0].id;S.ap=S.p[0].id;if(old)S.z[S.ar+"|"+S.ap]=pick(ZK)}
+const cur=k=>S[k].find(o=>o.id===S["a"+k])||S[k][0],key=()=>cur("r").id+"|"+cur("p").id;
+const store=()=>{try{localStorage.setItem("kbS",JSON.stringify(S))}catch(e){}window.Sky&&Sky.endret()};
+sync=()=>{Object.assign(cur("r").v,pick(RK));Object.assign(cur("p").v,pick(PK));if(S.z[key()])S.z[key()]=pick(ZK);store()};
+chkOff=()=>{if(cur("p").chk){delete cur("p").chk;store();run()}};
+v0ok=()=>{if(cur("p").v0c){delete cur("p").v0c;store();run()}};
+zreg=()=>{if(!S.z[key()])S.z[key()]={};delete P.zwk};
+// vær fylt inn før innskytingen er registrert: behold det, men regn ikke patronen som innskutt
+zwx=()=>{if(!S.z[key()])P.zwk=key()};
+const put=(k,v)=>{P[k]=v===""?NaN:v;$("i_"+k).value=fmt(v)};
+function unz(){const none=!S.z[key()];$("nz").hidden=!none;$("reg").hidden=!none;
+ if(none&&P.zwk!==key()){put("T0",P.T);put("p0",P.p);put("rh0",P.rh)}}
+const CALS=[".22 LR",".222 Rem",".223 Rem","5,6x52R",".22-250 Rem",".243 Win",".25-06 Rem","6,5x47 Lapua","6,5 Creedmoor","6,5x55","6,5x65 RWS",".270 Win",".270 WSM","7x57","7x64","7x65R","7 mm-08 Rem","7 mm PRC","7 mm Rem Mag",".308 Win",".30-06 Sprg",".30 R Blaser",".300 WSM",".300 Win Mag",".300 PRC","8x57 JS","8x57 JRS",".338 Win Mag",".338 Lapua Mag","9,3x57","9,3x62","9,3x74R",".375 H&H Mag"];
+const other={r:false,p:false};
+const nk=c=>c.toLowerCase().replace(/\s/g,"").replace(/\./g,",").replace(/×/g,"x");
+const fits=o=>{const rc=cur("r").cal;return!rc||o.cal===rc},noPat=()=>!S.p.some(fits);
+const calOpts=(c,own,extra)=>{c.textContent="";c.add(new Option("Velg kaliber",""));for(const x of[...CALS,...own])c.add(new Option(x,x));if(extra)c.add(new Option("Annet …","__"))};
+const names=()=>{const rc=cur("r").cal,own=[...new Set([...S.r,...S.p].map(o=>o.cal).filter(c=>c&&!CALS.includes(c)))];
+ for(const k of["r","p"]){const e=$("sel_"+k);e.textContent="";
+  for(const o of S[k])if(k=="r"||fits(o))e.add(new Option(o.name||WORD[k],o.id));
+  if(k=="p"&&noPat())e.add(new Option(`Ingen patron i ${rc}`,""));
+  e.value=k=="p"&&noPat()?"":cur(k).id;$("del_"+k).disabled=S[k].length<2;
+  const c=$("cal_"+k);calOpts(c,own,true);
+  c.value=other[k]?"__":cur(k).cal||"";$("cow_"+k).hidden=!other[k]}
+ const none=noPat(),box=$("hid"),hidden=S.p.filter(o=>!fits(o));
+ for(const el of $("cal_p").closest("details").children)if(el.tagName!="SUMMARY"&&el!==box&&!el.classList.contains("btns"))el.hidden=none||(el.id=="cow_p"&&!other.p);
+ $("del_p").hidden=none;
+ box.textContent="";box.hidden=!hidden.length;
+ if(hidden.length){const h=document.createElement("p");h.className="dim";h.textContent="Andre kalibre:";box.append(h);
+  for(const o of hidden){const l=document.createElement("label"),c=document.createElement("select");c.className="prof";calOpts(c,own,false);c.value=o.cal||"";
+   c.setAttribute("aria-label","Kaliber for "+o.name);l.append(o.name||WORD.p,c);c.onchange=()=>{o.cal=c.value;store();load()};box.append(l)}}
+ $("cn_g").textContent=(cur("r").name||WORD.r)+" · "+(none?"ingen patron i "+rc:cur("p").name||WORD.p);
+ $("nsr").textContent=cur("r").name+(rc?", "+rc:"");$("nsp").textContent=none?"ingen i "+rc:cur("p").name+(cur("p").cal?", "+cur("p").cal:"");lists()};
+function match(){if(fits(cur("p")))return;const m=S.p.find(fits);if(m)S.ap=m.id}
+function calib(){const r=cur("r").cal,p=cur("p").cal,bad=!!r&&r!==p,cp=cur("p").chk;
+ $("cw").hidden=!!(r&&p)&&!cp;$("cw").textContent=cp?`⚠ Kuledata kopiert fra ${cp}. Rett dem.`:r?"":`⚠ Velg kaliber for rifla.`;
+ if(!r&&!cp)$("cw").hidden=false;
+ if(bad){$("out").hidden=true;$("nz").hidden=true;$("reg").hidden=true;$("cw").hidden=true;$("err").hidden=false;
+  $("err").textContent=`⚠ Ingen patron i ${r}.`}
+ return bad}
+let menu="",sure=false;
+function warnline(){const w=$("warn"),c=cur("p").chk,l=[];
+ if(!$("nz").hidden)l.push(["Ikke innskutt (regner 100 m)","p"]);
+ if(cur("p").v0c)l.push(["V0 ikke kontrollert","p"]);
+ if(!$("cw").hidden)l.push(c?["Kuledata kopiert – rett dem","p"]:["Velg kaliber","r"]);
+ w.textContent="";w.hidden=!l.length;for(const[t,k]of l){const b=document.createElement("button");b.type="button";b.textContent="⚠ "+t+" ›";b.onclick=()=>edit(k);w.append(b)}}
+const tab=t=>{const m=document.querySelector("main");m.dataset.tab=t;for(const b of $("tabs").children)b.setAttribute("aria-current",b.dataset.t==t?"page":"false");scrollTo(0,0)};
+for(const b of $("tabs").children)b.onclick=()=>{if(main.dataset.view)$("back").click();tab(b.dataset.t)};
+$("eq").onclick=()=>tab("utstyr");tab("skudd");
+let backY=0;const main=document.querySelector("main");
+const edit=(k,o)=>{const only=k=="p"&&(o===true||noPat());main.classList.toggle("only",only);$("l_"+k).open=false;if(!main.dataset.view)backY=scrollY;main.dataset.view=k;$("ed_"+k).open=true;$("vt").textContent=only?"Skjulte patroner":k=="r"?"Rifle":"Patron";scrollTo(0,0)};
+$("back").onclick=()=>{delete main.dataset.view;main.classList.remove("only");menu="";lists();scrollTo(0,backY)};
+for(const k of["r","p"])$("v_"+k).onclick=()=>edit(k);$("nzb").onclick=()=>edit("p");
+const choose=(k,id)=>{$("sel_"+k).value=id;$("sel_"+k).onchange()};
+function remove(k,id){S[k]=S[k].filter(o=>o.id!==id);for(const q in S.z)if(q.split("|").includes(id))delete S.z[q];
+ const gone=S["a"+k]===id;if(gone){S["a"+k]=S[k][0].id}load(k=="p"&&!gone)}
+function lists(){for(const k of["r","p"]){const ul=$("ul_"+k),none=k=="p"&&noPat();ul.textContent="";
+ $("cn_"+k).textContent=none?"Ingen i "+cur("r").cal:cur(k).name||WORD[k];
+ for(const o of S[k]){if(k=="p"&&!fits(o))continue;
+  const li=document.createElement("li"),btn=(t,c,f)=>{const b=document.createElement("button");b.type="button";b.className=c;b.textContent=t;b.onclick=f;return b};
+  if(o.id===cur(k).id)li.className="on";
+  const nm=btn(o.name||WORD[k],"name",()=>{menu="";$("l_"+k).open=false;choose(k,o.id)}),sub=document.createElement("small"),v=o.v;
+  sub.textContent=[o.cal,k=="p"&&v.m?fmt(v.m)+" g":"",k=="p"&&v.v0?fmt(v.v0)+" m/s":""].filter(Boolean).join(" · ");nm.append(sub);
+  const id=k+o.id,more=btn("⋮","more",()=>{menu=menu===id?"":id;sure=false;lists()});more.setAttribute("aria-label","Valg for "+(o.name||WORD[k]));
+  li.append(nm,more);
+  if(menu===id){const m=document.createElement("div");m.className="menu";
+   const del=btn(sure?"Bekreft sletting":"Slett","",()=>{if(!sure){sure=true;return lists()}menu="";sure=false;remove(k,o.id)});del.disabled=S[k].length<2;
+   m.append(btn("Rediger","",()=>{menu="";choose(k,o.id);edit(k)}),btn("Kopier","",()=>{menu="";choose(k,o.id);edit(k);$("new_"+k).onclick()}),del);li.append(m)}
+  ul.append(li)}
+ const h=k=="p"?S.p.filter(o=>!fits(o)).length:0;
+ if(h){const li=document.createElement("li"),b=document.createElement("button");b.type="button";b.className="name";b.textContent=`Skjult: ${h} med annet/uten kaliber`;b.onclick=()=>edit("p",true);li.append(b);ul.append(li)}}}
+for(const k of["r","p"])$("add_"+k).onclick=()=>{edit(k);main.classList.remove("only");$("vt").textContent=k=="r"?"Rifle":"Patron";$("new_"+k).onclick()};
+const disarm=()=>{for(const k of["r","p"]){const b=$("del_"+k);b.dataset.armed="";b.textContent="Slett "+WORD[k].toLowerCase()}};
+var LIB=[["Lapua","22","Naturalis N566",50,3.2,5.69,0.197,null],["Lapua","22","FMJ Spitzer S569",55,3.6,5.69,0.255,null],["Lapua","22","Scenar-L GB544",69,4.5,5.69,0.341,0.171],["Lapua","22","Scenar-L GB545",77,5.0,5.69,0.386,0.193],["Lapua","65","FMJ Spitzer S341",100,6.5,6.71,0.25,null],["Lapua","65","Scenar GB504",100,6.5,6.71,0.424,0.212],["Lapua","65","Scenar GB464",108,7.0,6.71,0.465,0.231],["Lapua","65","Scenar-L GB547",120,7.8,6.71,0.497,0.246],["Lapua","65","TrueRange TRX N583",120,7.8,6.71,0.428,0.212,35.01],["Lapua","65","Scenar GB489",123,8.0,6.71,0.527,0.263],["Lapua","65","Scenar-L GB546",136,8.8,6.71,0.545,0.274],["Lapua","65","Scenar GB458",139,9.0,6.71,0.578,0.29],["Lapua","65","Naturalis N563",140,9.1,6.71,0.201,null],["Lapua","65","Mega E471",155,10.1,6.71,0.377,null],["Lapua","7","Scenar-L GB553",150,9.7,7.21,0.526,0.26],["Lapua","7","Naturalis N564",156,10.1,7.21,0.28,null],["Lapua","7","Scenar-L GB554",180,11.7,7.21,0.661,0.332],["Lapua","30","FMJ Spitzer S374",123,8.0,7.83,0.27,null],["Lapua","30","Mega E469",150,9.72,7.83,0.33,null],["Lapua","30","TrueRange TRX N585",150,9.7,7.83,0.384,0.19,33.62],["Lapua","30","Scenar-L GB552",155,10.0,7.83,0.46,0.23],["Lapua","30","TrueRange TRX N584",165,10.7,7.83,0.49,0.243,37.61],["Lapua","30","Scenar GB422",167,10.85,7.83,0.446,0.223],["Lapua","30","Naturalis N558",170,11.0,7.83,0.354,0.177],["Lapua","30","Scenar-L GB550",175,11.3,7.83,0.49,0.247],["Lapua","30","Mega E415",185,12.0,7.83,0.319,null],["Lapua","30","Scenar GB432",185,12.0,7.83,0.482,0.242],["Lapua","30","Mega E401",200,13.0,7.83,0.344,null],["Lapua","30","Scenar-L GB551",220,14.3,7.83,0.647,0.324],["Lapua","31","FMJ Spitzer S405",123,8.0,7.91,0.257,null],["Lapua","8","Naturalis N559",180,11.7,8.2,0.357,0.179],["Lapua","93","Naturalis N560",250,16.2,9.3,0.419,0.215],["Lapua","93","Mega E433",285,18.5,9.3,0.339,null],["Norma","lr","TAC-22",40,2.6,5.7,0.132,null,null,330],["Norma","22","Oryx",55,3.6,5.69,0.185,null],["Norma","22","GTX",69,4.5,5.69,0.393,null],["Norma","65","GTX",100,6.5,6.71,0.345,null],["Norma","65","GTX",120,7.8,6.71,0.499,0.248],["Norma","65","Diamond Line",130,8.4,6.71,0.548,null],["Norma","65","GTX",130,8.4,6.71,0.548,null],["Norma","65","Bondstrike",143,9.27,6.71,0.629,null],["Norma","65","GTX",143,9.27,6.71,0.635,null],["Norma","65","Oryx",156,10.1,6.71,0.348,null],["Norma","7","Oryx",156,10.1,7.21,0.33,null],["Norma","7","Bondstrike",165,10.7,7.21,0.632,null],["Norma","7","Oryx",170,11.0,7.21,0.324,null],["Norma","30","GTX",155,10.0,7.82,0.384,null],["Norma","30","Oryx",165,10.7,7.82,0.333,null],["Norma","30","GTX",168,10.9,7.82,0.438,null],["Norma","30","GTX",175,11.3,7.82,0.547,null],["Norma","30","Bondstrike",180,11.7,7.82,0.615,null],["Norma","30","Oryx",180,11.7,7.82,0.354,null],["Norma","30","Oryx",200,13.0,7.82,0.338,null],["Norma","8","Oryx",196,12.7,8.2,0.331,null],["Norma","93","Oryx",232,15.0,9.3,0.267,null],["Norma","93","Oryx",285,18.5,9.3,0.356,null],["Norma","93","Oryx",325,21.1,9.3,0.383,null],["Barnes","22","TTSX FB",50,3.24,5.69,0.229,null],["Barnes","22","Match Burner FB",52,3.37,5.69,0.224,null],["Barnes","22","TTSX BT",55,3.56,5.69,0.272,null],["Barnes","22","TTSX BT",62,4.02,5.69,0.294,null],["Barnes","22","Match Burner BT",69,4.47,5.69,0.339,null],["Barnes","22","LRX BT",77,4.99,5.69,0.404,null],["Barnes","22","Match Burner BT",77,4.99,5.69,0.352,null],["Barnes","22","Match Burner BT",85,5.51,5.69,0.41,null],["Barnes","65","TTSX BT",100,6.48,6.71,0.359,null],["Barnes","65","Match Burner BT",120,7.78,6.71,0.476,null],["Barnes","65","TTSX BT",120,7.78,6.71,0.412,null],["Barnes","65","LRX BT",127,8.23,6.71,0.468,null],["Barnes","65","Match Burner BT",140,9.07,6.71,0.586,null],["Barnes","65","Match Burner BT",145,9.4,6.71,0.703,null],["Barnes","7","TTSX FB",110,7.13,7.21,0.319,null],["Barnes","7","TTSX BT",120,7.78,7.21,0.373,null],["Barnes","7","LRX BT",139,9.01,7.21,0.434,null],["Barnes","7","TTSX BT",140,9.07,7.21,0.412,null],["Barnes","7","LRX BT",145,9.4,7.21,0.449,null],["Barnes","7","TTSX BT",150,9.72,7.21,0.424,null],["Barnes","7","LRX BT",160,10.37,7.21,0.608,null],["Barnes","7","LRX BT",168,10.89,7.21,0.513,null],["Barnes","7","Match Burner BT",171,11.08,7.21,0.645,null],["Barnes","30","TTSX FB",110,7.13,7.82,0.295,null],["Barnes","30","TTSX BT",130,8.42,7.82,0.35,null],["Barnes","30","TTSX BT",150,9.72,7.82,0.42,null],["Barnes","30","Match Burner BT",155,10.04,7.82,0.467,null],["Barnes","30","TTSX BT",165,10.69,7.82,0.442,null],["Barnes","30","TTSX BT",168,10.89,7.82,0.47,null],["Barnes","30","LRX BT",175,11.34,7.82,0.508,null],["Barnes","30","Match Burner BT",175,11.34,7.82,0.521,null],["Barnes","30","TTSX BT",180,11.66,7.82,0.484,null],["Barnes","30","LRX BT",190,12.31,7.82,0.541,null],["Barnes","30","LRX BT",200,12.96,7.82,0.546,null],["Barnes","30","LRX BT",208,13.48,7.82,0.633,null],["Barnes","30","LRX BT BR",212,13.74,7.82,0.705,null],["Barnes","8","TTSX BT",160,10.37,8.2,0.4,null],["Barnes","93","TTSX BT",250,16.2,9.3,0.44,null]];
+// kulegruppe ut fra kulediameter, ikke bare navnet. "-" = ingen kuler i biblioteket
+function calGroup(c){const s=(c||"").toLowerCase().replace(/\s/g,"").replace(/\./g,",").replace(/×/g,"x"),is=r=>r.test(s);
+ return!s?"":is(/^,?22(lr|lfb|long)/)?"lr":is(/carcano|^5,6x52/)?"-"
+ :is(/^,?22([0-5]|-250|hornet)|^5,56|^5,6x/)?"22"
+ :is(/^6,5|^,?26[04]/)?"65"
+ :is(/^7(x|mm|-)|^,?28[04]/)?"7"
+ :is(/^,?303|^7,62x(39|54)/)?"31"
+ :is(/^,?30[0678]|^,?30(-|r|carb)|^7,5x55|^7,62x(51|63|67)|^7,62nato/)?"30"
+ :is(/^8x\d+[ij]?r?s|^8mm(rem|mauser)|^,?325/)?"8"
+ :is(/^9,3/)?"93":"-"}
+function libList(){const g=calGroup(cur("p").cal||cur("r").cal),el=$("lib");if(el.dataset.g===g)return;el.dataset.g=g;
+ const list=LIB.map((r,i)=>[r,i]).filter(([r])=>!g||r[1]==g),NM={"lr":".22 LR","22":".22","65":"6,5","7":"7 mm","30":".30","31":".311","8":"8 mm","93":"9,3"};
+ el.disabled=!list.length;el.innerHTML=`<option value="">${list.length?"Velg kule …":"Ingen kuler for dette kaliberet"}</option>`+["Lapua","Norma","Barnes"].map(b=>{const o=list.filter(([r])=>r[0]==b);return o.length?`<optgroup label="${b}">${o.map(([r,i])=>`<option value="${i}">${g?"":NM[r[1]]+" · "}${r[0]} ${r[2]} ${r[3]} gr</option>`).join("")}</optgroup>`:""}).join("")}
+// vis valgt kule: den lagrede, ellers eneste treff på tallene
+function libKey(r){return r.slice(0,4).join("|")}function libFits(r){return P.m===r[4]&&P.dia===r[5]&&P.bc1===r[6]&&(r[7]?P.model=="G7"&&P.bc7===r[7]:P.model=="G1")}
+function libShow(){const el=$("lib"),ok=[...el.options].filter(o=>o.value!==""&&libFits(LIB[o.value])),o=ok.find(o=>libKey(LIB[o.value])==cur("p").lib)||(ok.length==1?ok[0]:null);el.value=o?o.value:""}
+$("lib").onchange=()=>{const i=$("lib").value;if(i==="")return;const[b,,name,gr,g,dia,g1,g7,len=null,v0=null]=LIB[i];
+ // ny kule: gamle innskytinger med patronen gjelder ikke lenger
+ let gone=0;if(!libFits(LIB[i])){for(const q in S.z)if(q.split("|")[1]===cur("p").id){delete S.z[q];gone++}
+  if(gone){put("z",100);put("mx",0);put("my",0)}delete P.zwk}
+ const set=(k,v)=>{const e=$("i_"+k);e.value=v===null?"":fmt(v);e.oninput()};
+ set("model",g7?"G7":"G1");$("i_model").value=g7?"G7":"G1";set("bc7",g7);set("bc1",g1);set("m",g);set("dia",dia);set("len",len);if(v0)set("v0",v0);
+ const p=cur("p");delete p.chk;p.v0c=true;if(/^Patron \d+$/.test(p.name)){p.name=`${b} ${name} ${gr} gr`;$("pn_p").value=p.name}
+ p.lib=libKey(LIB[i]);store();names();run();
+ $("libm").textContent=`${v0?`Fabrikkens V0 ${v0} m/s er fylt inn. Mål gjerne selv, og legg inn kulelengde.`:len?"Legg inn V0.":"Legg inn V0 og kulelengde."}${gone?" Innskytingen med forrige kule er slettet.":""}`};
+function load(keep){for(const o of S.r){const d=(o.t.n_r||"").split("\n")[0].trim();if(d&&/^Rifle \d+$/.test(o.name))o.name=d}S.ar=cur("r").id;if(!keep)match();S.ap=cur("p").id;adjOff();disarm();
+ if(P.zwk!==key())delete P.zwk;
+ const z=S.z[key()]||{z:100,mx:0,my:0};
+ for(const [o,ks] of[[cur("r").v,RK],[cur("p").v,PK],[z,ZK]])for(const k of ks)if(k in o)put(k,o[k]===null?"":o[k]);
+ for(const k of["r","p"]){for(const i of NT[k])$(i).value=cur(k).t[i]||"";$("pn_"+k).value=cur(k).name}
+ $("libm").textContent="";names();run();save()}
+for(const k of["r","p"]){
+ $("sel_"+k).onchange=()=>{S["a"+k]=$("sel_"+k).value;load(k=="p")};
+ $("pn_"+k).oninput=()=>{cur(k).name=$("pn_"+k).value;store();names()};
+ for(const i of NT[k])$(i).oninput=()=>{cur(k).t[i]=$(i).value;store()};
+ $("new_"+k).onclick=()=>{const c=cur(k),o={id:uid(),name:`${WORD[k]} ${S[k].length+1}`,v:{...c.v},t:{...c.t},lib:c.lib,cal:(k=="p"&&cur("r").cal)||c.cal||""};if(c.v0c)o.v0c=true;if(c.chk)o.chk=c.chk;
+  if(k=="p"){if(cur("r").cal&&c.cal!==cur("r").cal)o.chk=`${c.name} (${c.cal||"uten kaliber"})`};S[k].push(o);S["a"+k]=o.id;load();$("pn_"+k).focus();$("pn_"+k).select()};
+ $("del_"+k).onclick=()=>{const b=$("del_"+k);if(S[k].length<2)return;
+  if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Trykk igjen for å slette";return}
+  const id=cur(k).id;S[k]=S[k].filter(o=>o.id!==id);for(const q in S.z)if(q.split("|").includes(id))delete S.z[q];S["a"+k]=S[k][0].id;load()}}
+for(const k of["r","p"]){
+ const set=v=>{cur(k).cal=v;store();if(k=="r"){load()}else{names();run()}};
+ $("cal_"+k).onchange=()=>{const v=$("cal_"+k).value;other[k]=v=="__";if(other[k]){$("cow_"+k).hidden=false;$("co_"+k).value="";$("co_"+k).focus()}else set(v)};
+ $("co_"+k).onchange=()=>{const t=$("co_"+k).value.trim();if(!t)return;other[k]=false;set(CALS.find(c=>nk(c)===nk(t))||t)}}
+$("reg").onclick=()=>{zreg();save();run()};
+load();
+const SH=["vz","ang","aj","W","wd","T","p","rh"],msg=t=>$("bkm").textContent=t;let pending=null;
+const calm=()=>{pending=null;$("rs").hidden=true};
+const count=b=>`${b.S.r.length} ${b.S.r.length>1?"rifler":"rifle"}, ${b.S.p.length} ${b.S.p.length>1?"patroner":"patron"}, ${Object.keys(b.S.z).length} innskyting${Object.keys(b.S.z).length==1?"":"er"}`;
+const snap=()=>{calm();save();return{app:"kulebane",v:1,dato:new Date().toISOString(),S,felles:{...pick(SH),wx:P.wx},tabell:tv}};
+$("bkf").onclick=async()=>{const b=snap(),name=`kulebane-${b.dato.slice(0,10)}.txt`,file=new File([JSON.stringify(b)],name,{type:"text/plain"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){msg("Velg «Arkiver i Filer» og så iCloud Drive.");
+  try{await navigator.share({files:[file]});return msg(`Delt: ${count(b)}. Sjekk at ${name} ligger i iCloud Drive.`)}
+  catch(e){if(e.name=="AbortError")return msg("Avbrutt. Ingen kopi er lagret.")}}
+ if(window.self!==window.top)return msg("Kan ikke lagre fil her. Bruk appen i Safari.");
+ const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+ msg(`Lastet ned ${name}. Flytt fila til iCloud Drive.`)};
+$("bkr").onchange=async()=>{const f=$("bkr").files[0];if(!f)return;calm();$("bkt").value=await f.text();$("bkr").value="";$("rs").onclick()};
+const obj=o=>o&&typeof o=="object"&&!Array.isArray(o);
+const parse=x=>{const b=JSON.parse(x.trim()),list=a=>Array.isArray(a)&&a.length&&a.every(o=>obj(o)&&typeof o.id=="string"&&typeof o.name=="string"&&obj(o.v)&&obj(o.t));
+ if(!obj(b)||b.app!=="kulebane"||!obj(b.S)||!list(b.S.r)||!list(b.S.p)||!obj(b.S.z)||!Object.values(b.S.z).every(obj))throw 0;return b};
+$("rs").onclick=()=>{let b;try{b=parse($("bkt").value)}catch(e){calm();return msg("Fila er ikke en hel sikkerhetskopi fra Kulebane. Ingenting er endret.")}
+ if(!pending){pending=1;$("rs").hidden=false;return msg(`Kopi fra ${new Date(b.dato).toLocaleDateString("no")}: ${count(b)}. Alt som ligger i appen nå, blir erstattet. Er du logget inn på skylagring, kan det også bli slettet fra skyen.`)}
+ calm();S=b.S;delete P.zwk;const f=obj(b.felles)?b.felles:{};if("W" in f&&!("wd" in f)){f.wd=f.W<0?9:3;f.W=Math.abs(f.W)}for(const k of SH)if(k in f)put(k,f[k]===null?"":f[k]);
+ if(obj(f.wx))P.wx=f.wx;else delete P.wx;
+ if(obj(b.tabell))for(const k in tv)if(k in b.tabell){tv[k]=b.tabell[k];$(k).value=tv[k]}
+ try{localStorage.setItem("kbt",JSON.stringify(tv))}catch(e){}
+ load();msg(`Gjenopprettet: ${count(b)}.`)};
+$("d").oninput=()=>{$("dn").value=$("d").value;show()};
+$("dn").oninput=()=>{const x=num($("dn").value);if(x>=1)$("d").value=x;show()};$("dn").onfocus=()=>$("dn").select();
+
+const metGet=async(c,alt)=>{const r=await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${c.latitude.toFixed(3)}&lon=${c.longitude.toFixed(3)}&altitude=${Math.round(alt)}`);
+ if(!r.ok)throw Error("svar "+r.status);
+ const ts=(await r.json()).properties.timeseries,now=Date.now(),e=ts.filter(t=>Date.parse(t.time)<=now).pop()||ts[0],d=e.data.instant.details;
+ const T=d.air_temperature,p=d.air_pressure_at_sea_level*Math.exp(-9.80665*alt/(287.05*(T+273.15+.00325*alt)));
+ return{e,d,T,p:Math.round(p),rh:Math.round(d.relative_humidity),hm:new Date(e.time).toLocaleTimeString("no",{hour:"2-digit",minute:"2-digit"})}};
+zfetch=s=>{const who=()=>S.ap+"|"+S.ar,id=who();
+ if(!navigator.geolocation)return s("Posisjon ikke tilgjengelig.",false);
+ s("Henter …");
+ navigator.geolocation.getCurrentPosition(async g=>{try{
+  const c=g.coords,alt=c.altitude!==null?c.altitude:$("alt").value!==""?num($("alt").value):null;
+  if(alt===null||!Number.isFinite(alt))return s("Fikk ikke høyde fra GPS. Fyll inn moh. under «Vær nå».",false);
+  const v=await metGet(c,alt);
+  if(![v.T,v.p,v.rh].every(Number.isFinite))throw Error("mangler verdier");
+  if(who()!==id)return s("Patron eller rifle ble byttet, så været er ikke lagret.",false);
+  for(const k of["T","p","rh"]){const el=$("i_"+k+"0");el.value=fmt(v[k]);el.oninput()}
+  s(`${v.hm}, ${Math.round(alt)} moh.`,true);
+ }catch(x){s("Fikk ikke vær ("+x.message+").",false)}},
+ x=>s("Fikk ikke posisjon ("+x.message+")."  ,false),{enableHighAccuracy:true,timeout:20000})};
+$("zbtn").onclick=()=>zfetch((t,ok)=>$("zws").textContent=ok?`Hentet ${t}${$("reg").hidden?"":" Trykk «Registrer innskyting» når du har skutt inn."}`:t);
+$("wx").onclick=()=>{const s=m=>$("ws").textContent=m,az=num($("az").value);
+ if($("az").value===""||!(az>=0&&az<=360))return s("Fyll inn skyteretning.");
+ if(!navigator.geolocation)return s("Posisjon ikke tilgjengelig.");
+ s("Henter …");
+ navigator.geolocation.getCurrentPosition(async g=>{try{
+  const c=g.coords,alt=$("alt").value!==""?num($("alt").value):c.altitude;
+  if(alt===null||!Number.isFinite(alt))return s("Fyll inn moh.");
+  const m=await metGet(c,alt),{e,d}=m;
+  const wd=Math.round(((d.wind_from_direction-az)%360+360)%360/3)/10||12;
+  const v={T:m.T,p:m.p,rh:m.rh,W:Math.round(d.wind_speed*10)/10,wd};
+  if(!Object.values(v).every(Number.isFinite))throw Error("mangler verdier");
+  for(const k in v){const el=$("i_"+k);el.value=fmt(v[k]);el.oninput()}
+  P.wx={src:"MET",t:Date.now(),s:d.wind_speed,d:d.wind_from_direction,az};save();run();
+  s(`Hentet ${m.hm}, ${Math.round(alt)} moh.`);
+ }catch(x){s("Fikk ikke vær ("+x.message+").")}},
+ x=>s("Fikk ikke posisjon ("+x.message+")."),{enableHighAccuracy:true,timeout:20000})};
+$("az").oninput=()=>{const w=P.wx,az=num($("az").value);if(!w||w.src!="MET"||w.s===undefined)return;
+ if($("az").value===""||!(az>=0&&az<=360))return;
+ const el=$("i_wd");el.value=fmt(Math.round(((w.d-az)%360+360)%360/3)/10||12);w.az=az;el.oninput();
+ $("ws").textContent=`Vind fra kl. ${el.value}.`};
+run();
+// Kobling til felles skylagring: rifler, patroner og innskytinger
+Sky.start({app:"kulebane",klar:()=>true,
+ hent(){const m=new Map;for(const o of S.r)m.set("r:"+o.id,o);for(const o of S.p)m.set("p:"+o.id,o);for(const q in S.z)m.set("z:"+q,S.z[q]);return m},
+ // En urørt standardrifle eller -patron på en ny enhet skal ikke bli en dublett
+ urort(fjern){const ut=[];for(const k of["r","p"]){if(![...fjern].some(([id,x])=>id.startsWith(k+":")&&!x.s))continue;
+   for(const o of S[k])if(/^(Rifle|Patron) 1$/.test(o.name)&&!o.cal&&!Object.values(o.t).some(Boolean)&&!Object.keys(S.z).some(q=>q.split("|").includes(o.id))&&!fjern.has(k+":"+o.id))ut.push(k+":"+o.id)}return ut},
+ bruk(ny,slett){
+  for(const id of slett){const k=id[0],x=id.slice(2);if(k==="z")delete S.z[x];else S[k]=S[k].filter(o=>o.id!==x)}
+  for(const[id,v]of ny){const k=id[0],x=id.slice(2);if(k==="z")S.z[x]=v;else{const i=S[k].findIndex(o=>o.id===x);i<0?S[k].push(v):S[k][i]=v}}
+  for(const k of["r","p"]){if(!S[k].length)S[k]=[{id:uid(),name:WORD[k]+" 1",v:pick(KEYS[k]),t:{}}];if(!S[k].some(o=>o.id===S["a"+k]))S["a"+k]=S[k][0].id}
+  try{localStorage.setItem("kbS",JSON.stringify(S))}catch(e){}load(true)}});
+Sky.tegn($("skyboks"));
+}
+</script>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>
