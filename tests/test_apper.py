@@ -308,7 +308,7 @@ def test_skuddplass_og_bilde_synkes(v):
 def test_startside_og_vapenskap(v):
     g = v.enhet()
     g.goto(v.url)
-    assert g.locator(".fliser a").count() == 7
+    assert g.locator(".fliser a").count() == 6 and g.locator("a.rad[href='sikkerhet/']").count() == 1
     g.screenshot(path="/tmp/rv/start.png")
     g.click("a[href='vapenskap/']")
     g.wait_for_timeout(800)
