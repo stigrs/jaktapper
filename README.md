@@ -1,4 +1,4 @@
-# Jaktappene
+# Jaktsekken
 
 Fem apper med felles utseende og skylagring.
 

@@ -49,7 +49,7 @@ $("alle").onclick=async()=>{
  st(feil.length?"Ikke synkronisert: "+feil.join(", ")+". Åpne appen og se feilmeldingen.":"Alle appene er synkronisert.");$("alle").disabled=false};
 
 $("kopi").onclick=async()=>{try{
- const navn="jaktappene-"+new Date().toLocaleDateString("sv")+".json",fil=new File([JSON.stringify(await lag())],navn,{type:"application/json"});
+ const navn="jaktsekken-"+new Date().toLocaleDateString("sv")+".json",fil=new File([JSON.stringify(await lag())],navn,{type:"application/json"});
  if(navigator.canShare?.({files:[fil]})){try{await navigator.share({files:[fil]});return}catch(e){if(e.name==="AbortError")return}}
  const a=document.createElement("a");a.href=URL.createObjectURL(fil);a.download=navn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }catch(e){$("kstat").textContent="Kunne ikke lage sikkerhetskopi."}};
