@@ -1,7 +1,7 @@
 /* Felles sikkerhetskopi og synk for alle appene. Leser og skriver appenes egne lagre. */
 "use strict";
 const $=i=>document.getElementById(i);
-const LISTER=["felles.vapen","felles.ammo","ll.krutt","stS"],ANDRE=["kbS","jaktlogg.v1"];
+const LISTER=["felles.vapen","felles.ammo","ll.krutt","stS"],ANDRE=["kbS","jaktlogg.v1","felles.sjekk"];
 const DB={ladelogg:["ladelogg","s"],gruppeanalyse:["gruppeanalyse","res"],bilder:["jaktbilder","b"]};
 const les=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const skriv=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -33,6 +33,7 @@ async function gjenopprett(fil){
  if(d?.app!=="jaktappene"||!d.data)throw new Error("Dette er ikke en sikkerhetskopi fra Jaktsekken.");
  let n=0;const liste=(g,ny)=>{const[l,a]=flettListe(g||[],ny);n+=a;return l};
  for(const k of LISTER)if(d.data[k])skriv(k,liste(les(k),d.data[k]));
+ if(d.data["felles.sjekk"])skriv("felles.sjekk",{...d.data["felles.sjekk"],...les("felles.sjekk")});
  const kb=d.data.kbS;if(kb?.p){const g=les("kbS");if(!g){skriv("kbS",kb);n+=kb.p.length}else{for(const k of["p","r"])g[k]=liste(g[k],kb[k]);g.z={...kb.z,...g.z};skriv("kbS",g)}}
  const j=d.data["jaktlogg.v1"];if(j?.turer){const g=les("jaktlogg.v1")||{turer:[],slettet:{},steder:{},stedSlettet:{}};
   /* eldre filer kan mangle felt som Jaktloggen regner med */
@@ -48,7 +49,7 @@ async function gjenopprett(fil){
  return n}
 
 /* hver app synker sine egne data når den åpnes: åpne dem etter tur i en skjult ramme */
-const APPER=[["jaktlogg","Jaktlogg"],["kulebane","Kulebane"],["ladelogg","Ladelogg"],["skytelogg","Skytelogg"],["gruppeanalyse","Gruppeanalyse"]];
+const APPER=[["jaktlogg","Jaktlogg"],["verktoy","Verktøy"],["kulebane","Kulebane"],["ladelogg","Ladelogg"],["skytelogg","Skytelogg"],["gruppeanalyse","Gruppeanalyse"]];
 const vent=ms=>new Promise(ok=>setTimeout(ok,ms));
 async function synkApp(mappe){
  const f=document.createElement("iframe");f.title=mappe;f.src="../"+mappe+"/";document.body.append(f);

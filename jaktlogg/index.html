@@ -55,7 +55,6 @@ label.sj,.sj{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;p
 <main id="m"></main>
 <nav id="nav"><button data-v="logg">Logg</button><button data-v="ny">Ny tur</button><button data-v="stat">Statistikk</button><button data-v="mer">Mer</button></nav>
 <script src="../felles/vapen.js"></script><script src="../felles/ammo.js"></script>
-<script src="sjekkliste.js"></script>
 <script src="sok.js"></script>
 <script>
 "use strict";
@@ -272,8 +271,7 @@ const meny=(id,navn,innhold)=>`<details class="meny" data-meny="${id}"${merApne.
 document.addEventListener("toggle",e=>{const id=e.target.dataset?.meny;if(id)e.target.open?merApne.add(id):merApne.delete(id)},true);
 function mer(){
  const terr=[...new Set([...uniq("terreng"),...Object.keys(db.steder)])];
- m.innerHTML=`<h1>Mer</h1><button class="meny" data-v="liste">Sjekkliste for jakt</button>
- ${meny("pos","Terrengposisjoner",`<p class="svak">Brukes til å hente vær fra Yr.</p>${terr.map(n=>{const s=db.steder[n];return `<div class="kort"><b>${h(n)}</b><div class="r"><input data-pos="${h(n)}" aria-label="Breddegrad, lengdegrad" placeholder="60.1234, 10.1234" value="${s?s.lat+", "+s.lon:""}"><button data-gps="${h(n)}">Bruk min posisjon</button></div></div>`}).join("")||'<p class="svak">Importer eller registrer en tur først.</p>'}`)}
+ m.innerHTML=`<h1>Mer</h1> ${meny("pos","Terrengposisjoner",`<p class="svak">Brukes til å hente vær fra Yr.</p>${terr.map(n=>{const s=db.steder[n];return `<div class="kort"><b>${h(n)}</b><div class="r"><input data-pos="${h(n)}" aria-label="Breddegrad, lengdegrad" placeholder="60.1234, 10.1234" value="${s?s.lat+", "+s.lon:""}"><button data-gps="${h(n)}">Bruk min posisjon</button></div></div>`}).join("")||'<p class="svak">Importer eller registrer en tur først.</p>'}`)}
 
  ${meny("kopi","Eksport",`<button id="csv">Eksporter til regneark (CSV)</button>`)}`;
 }
@@ -296,7 +294,7 @@ function rens(t){
  if(t.ammo)x.ammo=String(t.ammo);
  x.obs=(t.obs||[]).map(o=>({art:String(o.art),ant:+o.ant||0,kj:o.kj===undefined?undefined:String(o.kj)}));x.felt=(t.felt||[]).map(f=>({art:String(f.art),ant:+f.ant||0,av:f.av==="laget"?"laget":"meg",vekt:f.vekt?+f.vekt:null,kl:String(f.kl||""),kj:f.kj===undefined?undefined:String(f.kj)}));return oppgrader(x);
 }
-function vis(v){visning=v;endretSkjema=false;if(v!=="ny")red=null;({logg,ny:skjema,stat,mer,liste:sjekkVis})[v]();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(v==="liste"?"mer":v)));scrollTo(0,0)}
+function vis(v){visning=v;endretSkjema=false;if(v!=="ny")red=null;({logg,ny:skjema,stat,mer})[v]();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
 function settPos(n,lat,lon){db.steder[n]={lat:+lat.toFixed(4),lon:+lon.toFixed(4),endret:Date.now()};delete db.stedSlettet?.[n];lagre()}
 
 document.addEventListener("click",e=>{
@@ -339,7 +337,7 @@ if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWo
 try{const g=localStorage.getItem("jaktlogg.sky");if(g){if(!localStorage.getItem("felles.sky"))localStorage.setItem("felles.sky",g);localStorage.removeItem("jaktlogg.sky")}}catch(e){}
 window.etterLagring=()=>Sky.endret();
 const lagreDb=()=>localStorage.setItem(NOKKEL,JSON.stringify(db));
-const tegnPaaNytt=()=>{if(visning==="liste"){if(!sjekkRediger)sjekkTegn()}else if(document.activeElement?.tagName!=="INPUT"&&(visning==="logg"||visning==="stat"))visning==="logg"?logg():stat()};
+const tegnPaaNytt=()=>{if(document.activeElement?.tagName!=="INPUT"&&(visning==="logg"||visning==="stat"))visning==="logg"?logg():stat()};
 /* bildene synkes for seg, og først når de er lest inn */
 Sky.ogsaa(Ammo.adapter);
 bildeKlar.then(ok=>{if(!ok)return;Sky.ogsaa({app:"jaktbilder",klar:()=>true,hent:()=>new Map(bilder),tid:b=>b.endret,
@@ -353,7 +351,8 @@ Sky.start({app:"jaktlogg",klar:()=>true,
   const turer=new Map(db.turer.map(t=>[t.id,t]));db.stedSlettet??={};
   for(const k of slett){const x=k.slice(2);if(k[0]==="c"){delete db.sjekk?.[x]}else if(k[0]==="t"){turer.delete(x);db.slettet[x]=Date.now()}else{delete db.steder[x];db.stedSlettet[x]=Date.now()}}
   for(const[k,v]of ny){const x=k.slice(2);
-   if(k[0]==="c"){const c=sjekkRens(v);if(c)(db.sjekk||={})[x]=c}
+   if(k[0]==="c"){/* pakkelisten er flyttet til Verktøy; eldre data synkes uendret */
+    (db.sjekk||={})[x]=v}
    else if(k[0]==="t"){turer.set(x,rens({...v,id:x}));delete db.slettet[x]}
    else if(isFinite(v.lat)&&isFinite(v.lon)){db.steder[x]={lat:+v.lat,lon:+v.lon,endret:v.endret||0};delete db.stedSlettet[x]}}
   db.turer=[...turer.values()];lagreDb();tegnPaaNytt()},

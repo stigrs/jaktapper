@@ -218,8 +218,7 @@ tips(){return `<h2>Sikkerhet ved lading</h2><ul>
 <li>Ha kun én kruttype framme om gangen, og merk eskene.</li>
 <li>Bytter du lot, hylse, tennhette, kule eller COL, må ladningen testes på nytt.</li>
 <li>Kontrollvei ladninger og se ned i alle hylser før kulesetting.</li></ul>`},
-kalk(){if(Krutt.redigerer())return Krutt.html();return `${Krutt.html()}<h2>Omregning</h2>${[['grs','g',.06479891],['fps','m/s',.3048],['in','mm',25.4]].map(([a,b,f])=>`<div class="line"><input inputmode="decimal" data-c="${f}" placeholder="${a}"><input inputmode="decimal" data-c="${1/f}" placeholder="${b}"></div>`).join('')}
- <h2>Gruppe → MOA</h2><div class="line"><input id="g" inputmode="decimal" placeholder="Gruppe (mm)"><input id="d" inputmode="decimal" placeholder="Avstand (m)"></div><p id="moa">– MOA</p>`},
+kalk(){return Krutt.html()},
 oppsett(){return `<h2>Våpen</h2>${S.profiles.map(p=>`<div class="line"><span>${esc(p.name)}<br><small class="mu">${esc(p.cal)}</small></span><button class="btn alt" style="width:auto" data-a="pedit" data-id="${p.id}">Endre</button><button class="btn alt" style="width:auto" data-a="pdel" data-id="${p.id}">Slett</button></div>`).join('')}
  <button class="btn alt" data-a="padd">＋ Nytt våpen</button>`}};
 
@@ -253,7 +252,7 @@ function render(){
  document.body.classList.toggle('showadv',S.adv);
  $('#h').innerHTML=`<img src="${ICON}" alt="">`+(cur&&tab==='notat'?'Notatoppføring':'Ladelogg');
  $('#m').innerHTML=V[tab]();
- $('#n').innerHTML=[['notat','Notat'],['tabeller','Tabeller'],['tips','Tips'],['kalk','Kalkulator'],['oppsett','Våpen']].map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}
+ $('#n').innerHTML=[['notat','Notat'],['tabeller','Tabeller'],['tips','Tips'],['kalk','Krutt'],['oppsett','Våpen']].map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}
 const go=()=>{render();scrollTo(0,0)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const leave=()=>!dirty||confirm('Forkaste ulagrede endringer?');
@@ -304,9 +303,7 @@ document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;
  if(d.k&&cur){cur[d.k]=t.value;dirty=true;if(d.k==='pa_v0_u')cur.res.forEach((r,i)=>$('#st'+i).innerHTML=vstat(r));if(d.k==='profile'){cur.ku_kal=prof(t.value).cal;cur.ku_kal_own=false;render()}}
  if(d.r&&d.s!=null&&cur){const r=cur.res[d.r],a=shots(r);a[d.s]=t.value.replace(/[;\s]/g,'');r.hast=a.join(';');dirty=true;$('#st'+d.r).innerHTML=vstat(r)}
  if(d.f&&cur){cur.res[d.r][d.f]=t.value;dirty=true;$('#moa'+d.r).textContent=moa(cur.res[d.r])}
- if(cur&&['pa_col','pa_col_u','profile'].includes(d.k)&&$('#colv'))$('#colv').textContent=colVarsel();
- if(d.c){const o=[...t.parentNode.children].find(x=>x!==t),n=num(t.value);o.value=n==null?'':String(+(n*d.c).toFixed(3)).replace('.',',')}
- if(t.id==='g'||t.id==='d')$('#moa').textContent=fmt(stats({gruppe:$('#g').value,avst:$('#d').value}).moa,2)+' MOA'});
+ if(cur&&['pa_col','pa_col_u','profile'].includes(d.k)&&$('#colv'))$('#colv').textContent=colVarsel();});
 
 document.addEventListener('change',async ev=>{const t=ev.target;
  if(t.id==='hylse'){const v=t.value,own=v==='*';Object.assign(cur,{hy_own:own,hy_prod:own?'':v.replace(/^~/,'')});dirty=true;render()}

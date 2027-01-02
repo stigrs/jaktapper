@@ -1,0 +1,44 @@
+<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1f2b1c">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>Verktøy</title><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="../felles/mal.css">
+<style>body{max-width:520px;margin:auto;padding:env(safe-area-inset-top,0px) 12px 24px}[hidden]{display:none!important}
+h1{display:flex;align-items:center;gap:10px}h1 img{width:40px;height:40px;border-radius:9px}h2{font-size:18px;margin:18px 0 6px}
+input,button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;width:100%;min-width:0;box-sizing:border-box}button{min-height:44px}.prim{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
+.svak{color:var(--dim);font-size:14px}.par{display:flex;gap:8px;margin:8px 0}
+.gr{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 10px;margin:8px 0}.gr>summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;font-weight:700;cursor:pointer;list-style:none}.gr>summary span:first-child::before{content:"▸ "}.gr[open]>summary span:first-child::before{content:"▾ "}
+.sj{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px;border-bottom:1px solid var(--line)}.sj input[type=checkbox]{width:22px;height:22px;flex:none}.sj button{width:auto}
+.kn{display:flex;gap:8px;margin:10px 0}</style></head>
+<body><main id="m"></main>
+<script src="../felles/hjem.js"></script><script src="../felles/sky.js"></script><script src="sjekkliste.js"></script>
+<script>
+"use strict";
+const NOKKEL="felles.sjekk",m=document.getElementById("m");
+const h=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const les=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const db={sjekk:{}};let visning="hjem";
+function hentLagret(){
+ db.sjekk=les(NOKKEL)||{};
+ /* pakkelista lå tidligere i Jaktloggen: ta med det som er nyere derfra */
+ let nytt=false;
+ for(const[id,v]of Object.entries(les("jaktlogg.v1")?.sjekk||{})){const x=sjekkRens(v);if(x&&(!db.sjekk[id]||x.endret>db.sjekk[id].endret)){db.sjekk[id]=x;nytt=true}}
+ if(nytt)skriv()}
+function skriv(){try{localStorage.setItem(NOKKEL,JSON.stringify(db.sjekk))}catch(e){alert("Kunne ikke lagre pakkelisten.")}}
+const lagre=()=>{skriv();Sky.endret()};
+const tall=v=>{const n=parseFloat(String(v).trim().replace(",","."));return isFinite(n)?n:null};
+const vis=(x,d)=>String(+x.toFixed(d)).replace(".",",");
+function hjem(){
+ m.innerHTML=`<h1><img src="icon.png" alt="">Verktøy</h1><button class="meny" data-v="liste">Pakkeliste for jakt</button>
+ <h2>Omregning</h2>${[["grain","gram",.06479891],["fps","m/s",.3048],["tommer","mm",25.4]].map(([a,b,f])=>`<div class="par"><input inputmode="decimal" data-c="${f}" placeholder="${a}" aria-label="${a}"><input inputmode="decimal" data-c="${1/f}" placeholder="${b}" aria-label="${b}"></div>`).join("")}
+ <h2>Gruppe → MOA</h2><div class="par"><input id="g" inputmode="decimal" placeholder="Gruppe (mm)" aria-label="Gruppe i mm"><input id="d" inputmode="decimal" placeholder="Avstand (m)" aria-label="Avstand i meter"></div><p id="moa">– MOA</p>`}
+function tegn(){visning==="liste"?sjekkTegn():hjem()}
+document.addEventListener("click",e=>{const v=e.target.closest("button")?.dataset.v;if(v){visning=v;sjekkRediger=false;tegn();scrollTo(0,0)}});
+document.addEventListener("input",e=>{const t=e.target;
+ if(t.dataset.c){const o=[...t.parentNode.children].find(x=>x!==t),n=tall(t.value);o.value=n==null?"":vis(n*t.dataset.c,3)}
+ if(t.id==="g"||t.id==="d"){const g=tall(document.getElementById("g").value),a=tall(document.getElementById("d").value);
+  document.getElementById("moa").textContent=(g>0&&a>0?vis(Math.atan(g/1000/a)*180/Math.PI*60,2):"–")+" MOA"}});
+hentLagret();hjem();
+Sky.start({app:"sjekk",klar:()=>true,aldriSlett:true,
+ hent:()=>new Map(Object.entries(db.sjekk)),tid:v=>v.endret||0,
+ bruk(ny){for(const[id,v]of ny){const x=sjekkRens(v);if(x)db.sjekk[id]=x}skriv();if(visning==="liste"&&!sjekkRediger)sjekkTegn()}});
+if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
+</script></body></html>

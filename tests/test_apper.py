@@ -6,7 +6,7 @@ from urllib.parse import unquote, urlparse
 from playwright.sync_api import sync_playwright
 
 ROT = pathlib.Path(__file__).resolve().parent.parent
-APPER = ["jaktlogg", "kulebane", "ladelogg", "gruppeanalyse", "skytelogg"]
+APPER = ["jaktlogg", "kulebane", "ladelogg", "gruppeanalyse", "skytelogg", "verktoy"]
 LOGIN = "if(!localStorage.getItem('felles.sky'))localStorage.setItem('felles.sky',JSON.stringify({apiKey:'k',projectId:'p',uid:'u',refresh:'r',epost:'test@example.com'}))"
 
 
@@ -245,8 +245,7 @@ def test_ladenotat_faar_nummer(v):
 
 def test_sjekkliste_lagres_og_synkes(v):
     a, b = v.enhet(), v.enhet()
-    v.aapne(a, "jaktlogg")
-    a.click("nav [data-v=mer]")
+    v.aapne(a, "verktoy")
     a.click("[data-v=liste]")
     a.check("[data-sjav=v0]")
     a.click("[data-sj=rediger]")
@@ -258,14 +257,29 @@ def test_sjekkliste_lagres_og_synkes(v):
     a.screenshot(path="/tmp/rv/sjekk.png")
     a.wait_for_timeout(2500)
     v.synk(a)
-    v.aapne(b, "jaktlogg")
+    v.aapne(b, "verktoy")
     v.synk(b)
-    b.click("nav [data-v=mer]")
     b.click("[data-v=liste]")
     assert b.is_checked("[data-sjav=v0]") and b.locator("[data-sjav=v1]").count() == 0 and "Testpunkt" in b.inner_text("#m")
     b.click("[data-sj=null]")
     assert not b.is_checked("[data-sjav=v0]")
-    assert b.evaluate("Object.keys(JSON.parse(localStorage.getItem('jaktlogg.v1')).steder).length") == 0
+
+
+def test_pakkelisten_flyttes_fra_jaktlogg_og_verktoy_regner(v):
+    g = v.enhet()
+    v.aapne(g, "jaktlogg")
+    g.evaluate("localStorage.setItem('jaktlogg.v1',JSON.stringify({turer:[],steder:{},slettet:{},sjekk:{v0:{sek:'v',tekst:'Rifle',nr:0,av:true,endret:5}}}))")
+    v.aapne(g, "verktoy")
+    g.fill("[aria-label=grain]", "100")
+    assert g.input_value("[aria-label=gram]") == "6,48"
+    g.fill("#g", "29,1")
+    g.fill("#d", "100")
+    assert g.locator("#moa").text_content() == "1 MOA"
+    g.screenshot(path="/tmp/rv/verktoy.png")
+    g.click("[data-v=liste]")
+    assert g.is_checked("[data-sjav=v0]")
+    v.aapne(g, "")
+    g.screenshot(path="/tmp/rv/startside.png")
 
 
 def test_skuddplass_og_bilde_synkes(v):
