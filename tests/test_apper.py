@@ -294,6 +294,10 @@ def test_bc_korreksjon(v):
     # kulevalget ligger i et panel som bare vises fra patronmenyen
     g.evaluate("v=>{const e=document.querySelector('#lib');e.value=v;e.onchange()}", valg)
     assert g.input_value("#i_bc7") == "0,19" and g.input_value("#i_bck") == "0,93"
+    ttsx = g.evaluate("[...document.querySelector('#lib').options].find(o=>o.text.includes('TTSX BT 130')).value")
+    g.evaluate("v=>{const e=document.querySelector('#lib');e.value=v;e.onchange()}", ttsx)
+    assert g.input_value("#i_bc1") == "0,35" and g.input_value("#i_bck") == "0,9"
+    g.evaluate("v=>{const e=document.querySelector('#lib');e.value=v;e.onchange()}", valg)
     g.wait_for_timeout(300)
     v.aapne(g, "kulebane")
     assert g.input_value("#i_bck") == "0,93"
