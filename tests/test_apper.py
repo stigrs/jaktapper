@@ -489,6 +489,40 @@ def test_skyboksen_finnes_bare_paa_fellessiden(v):
     assert g.locator(".sky").count() == 1
 
 
+def test_nytt_vaapen_skiller_paa_rifle_hagle_og_kombi(v):
+    g = v.enhet()
+    v.aapne(g, "vapenskap")
+    def nytt(navn, type_, cal, cal2=None):
+        g.click("button:has-text('Nytt våpen')")
+        g.fill("dialog [name=navn]", navn)
+        g.select_option("dialog [name=type]", type_)
+        assert g.locator("dialog [name=tw]").is_visible() == (type_ != "hagle")
+        assert g.locator("dialog [name=cal2]").is_visible() == (type_ == "kombi")
+        g.select_option("dialog [name=cal]", cal)
+        if cal2:
+            g.select_option("dialog [name=cal2]", cal2)
+            g.screenshot(path="/tmp/rv/kombi.png")
+        g.click("dialog .pri")
+        g.wait_for_timeout(300)
+    nytt("Sauer", "rifle", "6,5x55")
+    nytt("Khan", "hagle", "12/76")
+    nytt("Blaser", "kombi", ".308 Win", "12/70")
+    assert "12/76" not in g.evaluate("Vapen.CALS.join()")
+    alle = g.evaluate("Vapen.alle().map(w=>[w.navn,w.type,w.cal,w.cal2||''])")
+    assert sorted(alle) == [["Blaser", "kombi", ".308 Win", "12/70"], ["Khan", "hagle", "12/76", ""], ["Sauer", "rifle", "6,5x55", ""]], alle
+    assert ".308 Win + 12/70" in g.locator("body").text_content()
+    g.evaluate("Ammo.leggTil({navn:'Hagl US5',cal:'12/70'})")
+    # kombivåpenet får haglepatroner i skyteloggen og rifla i Kulebane, hagla holdes utenfor
+    v.aapne(g, "kulebane")
+    rifler = g.evaluate("JSON.parse(localStorage.getItem('kbS')||'{\"r\":[]}').r.map(r=>r.name)")
+    assert "Khan" not in rifler, rifler
+    v.aapne(g, "skytelogg")
+    kombi = g.evaluate("Vapen.alle().find(w=>w.navn==='Blaser').id")
+    g.select_option("#vv", kombi)
+    g.click("[data-a=ny]")
+    assert "Hagl US5" in g.locator("form").inner_html()
+
+
 if __name__ == "__main__":
     server, url = start_server()
     brutt = 0

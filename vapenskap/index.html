@@ -17,10 +17,9 @@ function ammunisjon(){
  const kal=new Map,rad=(cal,navn)=>{cal=Vapen.kal(cal)||"Uten kaliber";if(!kal.has(cal))kal.set(cal,new Map);const l=kal.get(cal);if(!l.has(navn))l.set(navn,{navn,fra:new Set,skudd:0});return l.get(navn)};
  for(const a of Ammo.alle()){const r=rad(a.cal,a.navn);if(a.fra==="ladelogg")r.fra.add("Ladelogg");else if(a.lot)r.fra.add("Lot "+a.lot)}
  for(const p of les("kbS",{}).p||[])if(p.name&&!/^Patron \d+$/.test(p.name))rad(p.cal,p.name).fra.add("Kulebane");
- for(const s of les("stS",[]))if(s.type==="okt"&&s.ammo){const r=rad(Vapen.finn(s.vapen)?.cal,s.ammo);r.skudd+=+s.skudd||0;r.fra.add("Skytelogg")}
+ for(const s of les("stS",[]))if(s.type==="okt"&&s.ammo){const w=Vapen.finn(s.vapen),hp=w?.cal2&&Ammo.alle().find(a=>a.navn===s.ammo&&Vapen.hagle(a));const r=rad(hp?hp.cal:w?.cal,s.ammo);r.skudd+=+s.skudd||0;r.fra.add("Skytelogg")}
  for(const[cal,l]of kal){for(const navn of l.keys())if(Ammo.erSkjult(cal==="Uten kaliber"?"":cal,navn))l.delete(navn);if(!l.size)kal.delete(cal)}
  return [...kal].sort((a,b)=>a[0].localeCompare(b[0],"nb"))}
-const HAGLE=["12/70","12/76","12/89","16/70","20/70","20/76","28/70",".410/76"];
 const valg=(navn,l)=>`<optgroup label="${navn}">${[...new Set(l.filter(Boolean))].map(c=>`<option>${h(c)}</option>`).join("")}</optgroup>`;
 function fjernet(){
  const v=Vapen.alle(true).filter(w=>w.slettet),a=Ammo.fjernede();if(!v.length&&!a.length)return"";
@@ -30,10 +29,10 @@ function tegn(){
  if(m.contains(document.activeElement)&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName))return;
  const skudd=id=>les("stS",[]).filter(s=>s.vapen===id&&(s.type==="okt"||s.type==="start")).reduce((n,s)=>n+(+s.skudd||0),0);
  const vapen=Vapen.alle().sort((a,b)=>(a.navn||"").localeCompare(b.navn||"","nb"));
- m.innerHTML=`<h2>Våpen</h2>${vapen.map(w=>`<div class="kort"><div><b>${h(w.navn)}</b><small>${h([w.cal,skudd(w.id)&&skudd(w.id)+" skudd"].filter(Boolean).join(" · "))}</small></div><span class="knapper"><button data-endre="${h(w.id)}">Endre</button> <button data-fjern="${h(w.id)}">Fjern</button></span></div>`).join("")||'<p class="mu">Ingen våpen ennå.</p>'}
+ m.innerHTML=`<h2>Våpen</h2>${vapen.map(w=>`<div class="kort"><div><b>${h(w.navn)}</b><small>${h([[w.cal,w.cal2].filter(Boolean).join(" + "),skudd(w.id)&&skudd(w.id)+" skudd"].filter(Boolean).join(" · "))}</small></div><span class="knapper"><button data-endre="${h(w.id)}">Endre</button> <button data-fjern="${h(w.id)}">Fjern</button></span></div>`).join("")||'<p class="mu">Ingen våpen ennå.</p>'}
  <button class="knapp" data-nytt>Nytt våpen</button>
  <h2>Ammunisjon</h2>${ammunisjon().map(([cal,l])=>`<details class="meny" data-cal="${h(cal)}"${aapne.has(cal)?" open":""}><summary><span>${h(cal)} <small class="mu">${l.size} ${l.size===1?"type":"typer"}</small></span></summary><div>${[...l.values()].map(r=>`<div class="kort"><div><b>${h(r.navn)}</b><small>${h([...r.fra,r.skudd&&r.skudd+" skudd"].filter(Boolean).join(" · "))}</small></div><button data-skjul="${h(r.navn)}" data-kal="${h(cal==="Uten kaliber"?"":cal)}">Fjern</button></div>`).join("")}</div></details>`).join("")||'<p class="mu">Ingen ammunisjon ennå.</p>'}
- <details class="meny" data-cal="+"${aapne.has("+")?" open":""}><summary>Legg til ammunisjon</summary><div><form id="ny"><label>Navn<input name="navn" required autocomplete="off" placeholder="Fabrikat, type, vekt eller haglnummer"></label><label>Kaliber<select name="cal" required><option value="">Velg kaliber</option>${valg("Rifle og .22",[...vapen.map(w=>w.cal).filter(c=>!Vapen.hagle({cal:c})),...Vapen.CALS])}${valg("Hagle",[...vapen.map(w=>w.cal).filter(c=>Vapen.hagle({cal:c})),...HAGLE])}</select></label><label>Lot (valgfritt)<input name="lot" autocomplete="off"></label><button class="knapp">Legg til</button></form></div></details>${fjernet()}`}
+ <details class="meny" data-cal="+"${aapne.has("+")?" open":""}><summary>Legg til ammunisjon</summary><div><form id="ny"><label>Navn<input name="navn" required autocomplete="off" placeholder="Fabrikat, type, vekt eller haglnummer"></label><label>Kaliber<select name="cal" required><option value="">Velg kaliber</option>${valg("Rifle og .22",[...vapen.map(w=>w.cal).filter(c=>!Vapen.hagle({cal:c})),...Vapen.CALS])}${valg("Hagle",[...vapen.map(w=>w.cal).filter(c=>Vapen.hagle({cal:c})),...vapen.map(w=>w.cal2),...Vapen.HAGLE])}</select></label><label>Lot (valgfritt)<input name="lot" autocomplete="off"></label><button class="knapp">Legg til</button></form></div></details>${fjernet()}`}
 
 m.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if("nytt" in d)Vapen.dialog({},tegn);

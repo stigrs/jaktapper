@@ -68,8 +68,8 @@ async function hentPatroner(){try{const sky=await Sky.hentSamling("kulebane",{})
  patroner=egne(Object.entries(sky).filter(([id])=>id.startsWith("p:")).map(([,x])=>x.v));localStorage.setItem("st.patroner",JSON.stringify(patroner))}catch(e){}}
 /* haglepatroner: samme kaliber, og ikke lengre enn kammeret */
 function passer(patron,vapen){if(!Vapen.hagle({cal:vapen}))return patron===vapen;const[a,al]=String(patron).split("/"),[b,bl]=vapen.split("/");return a===b&&+al<=+bl}
-function ammovalg(p){const cal=Vapen.finn(p.vapen)?.cal,synlig=n=>!Ammo.erSkjult(cal,n);
- const navn=[...new Set([...mine("okt",p.vapen).map(x=>x.ammo).filter(n=>n&&synlig(n)),...[...patroner,...lokalePatroner()].filter(x=>x.cal===cal&&synlig(x.name)).map(x=>x.name),...Ammo.alle().filter(x=>cal&&passer(x.cal,cal)).map(x=>x.navn),p.ammo==="*"?"":p.ammo].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"nb"));
+function ammovalg(p){const{cal,cal2}=Vapen.finn(p.vapen)||{},synlig=n=>!Ammo.erSkjult(cal,n);
+ const navn=[...new Set([...mine("okt",p.vapen).map(x=>x.ammo).filter(n=>n&&synlig(n)),...[...patroner,...lokalePatroner()].filter(x=>x.cal===cal&&synlig(x.name)).map(x=>x.name),...Ammo.alle().filter(x=>cal&&passer(x.cal,cal)||cal2&&passer(x.cal,cal2)).map(x=>x.navn),p.ammo==="*"?"":p.ammo].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"nb"));
  return `<label>Ammunisjon<select name="ammo"><option value="">Velg ammunisjon</option>${navn.map(n=>`<option${n===p.ammo?" selected":""}>${esc(n)}</option>`).join("")}<option value="*"${p.ammo==="*"?" selected":""}>Annen …</option></select></label>
  <div id="nyammo"${p.ammo==="*"?"":" hidden"}><label>Navn på ammunisjonen<input name="ammony" value="${esc(p.ammony)}" autocomplete="off"></label></div>`}
 const sisteAkt=v=>mine("okt",v)[0]?.akt||"";
@@ -103,8 +103,8 @@ const V={
  vedl(){if(!valgVapen())return ingenVapen;
   return `${velger()}<button class="btn pri" data-a="nyvedl">＋ Nytt vedlikehold</button>
   ${mine("vedl").map(p=>`<div class="card" data-a="rediger" data-id="${p.id}"><div class="topp"><b>${nd(p.dato)}</b><span class="mu">${p.nr!==""?"ved "+esc(p.nr)+" skudd":""}</span></div><div>${esc(p.merk)}</div></div>`).join("")||'<p class="mu">Ingen vedlikehold registrert.</p>'}`},
- vapen(){const MAL=[["cal","Kaliber"],["lop","Løpslengde","mm"],["tw","Stigning","tommer"],["dir","Dreieretning"],["demper","Lyddemper"],["sikte","Kikkertsikte"],["sh","Siktehøyde","cm"],["click","Klikk","cm per 100 m"],["kammer","Maks patronlengde i kammer","mm"],["magasin","Maks patronlengde i magasin","mm"],["headspace","Headspace","mm"]];
-  return `${vapenliste().map(w=>{const kjent=Vapen.finn(w.id);return `<h2>${esc(merkelapp(w))}</h2><div class="card fast">${MAL.filter(([k])=>w[k]!=null&&w[k]!=="").map(([k,l,e])=>`<div class="topp"><span class="mu">${l}</span><span>${esc(["cal","demper","sikte","dir"].includes(k)?w[k]:String(w[k]).replace(".",","))}${e?" "+e:""}</span></div>`).join("")}<div class="topp"><span class="mu">Skudd totalt</span><b>${totalt(w.id)}</b></div></div>
+ vapen(){const MAL=[["cal","Kaliber"],["cal2","Haglekaliber"],["lop","Løpslengde","mm"],["tw","Stigning","tommer"],["dir","Dreieretning"],["demper","Lyddemper"],["sikte","Kikkertsikte"],["sh","Siktehøyde","cm"],["click","Klikk","cm per 100 m"],["kammer","Maks patronlengde i kammer","mm"],["magasin","Maks patronlengde i magasin","mm"],["headspace","Headspace","mm"]];
+  return `${vapenliste().map(w=>{const kjent=Vapen.finn(w.id);return `<h2>${esc(merkelapp(w))}</h2><div class="card fast">${MAL.filter(([k])=>w[k]!=null&&w[k]!=="").map(([k,l,e])=>`<div class="topp"><span class="mu">${l}</span><span>${esc(["cal","cal2","demper","sikte","dir"].includes(k)?w[k]:String(w[k]).replace(".",","))}${e?" "+e:""}</span></div>`).join("")}<div class="topp"><span class="mu">Skudd totalt</span><b>${totalt(w.id)}</b></div></div>
   ${!kjent?"":w.slettet?`<button class="btn" data-a="angre" data-id="${w.id}">Gjenopprett våpenet</button>`:`<button class="btn" data-a="vapen" data-id="${w.id}">Endre våpenkort</button>`}<label>Skudd før loggen startet<input data-start="${esc(w.id)}" inputmode="numeric" value="${startskudd(w.id)||""}" placeholder="0"></label>${kjent&&!w.slettet?`<button class="btn" data-a="slettv" data-id="${w.id}">Slett våpenet</button>`:""}`}).join("")}<button class="btn pri" data-a="nyttv">＋ Nytt våpen</button>`}
 };
 function tegn(){
