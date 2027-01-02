@@ -88,7 +88,7 @@ function nummerer(){const teller=S.teller||(S.teller={});let nytt=false;
  for(const e of S.entries.filter(e=>!merk(e)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.id).localeCompare(String(b.id)))){
   const aa=String(e.date||today()).slice(2,4);teller[aa]=(teller[aa]||0)+1;e.nr=aa+'-'+String(teller[aa]).padStart(2,'0');nytt=true}
  return nytt}
-function persist(){nummerer();meld();Ammo.publiser(S.entries,e=>prof(e.profile).cal);return new Promise(ok=>{if(!db){alert('Lagring er ikke tilgjengelig i denne nettleseren.');return ok(false)}const t=db.transaction('s','readwrite');t.objectStore('s').put(S,'state');t.oncomplete=()=>{window.Sky&&Sky.endret();ok(true)};t.onerror=t.onabort=()=>{alert('Kunne ikke lagre. Ta backup og sjekk ledig plass.');ok(false)}})}
+function persist(){nummerer();meld();Ammo.publiser(S.entries,e=>prof(e.profile).cal);return new Promise(ok=>{if(!db){alert('Lagring er ikke tilgjengelig i denne nettleseren.');return ok(false)}const t=db.transaction('s','readwrite');t.objectStore('s').put(S,'state');t.oncomplete=()=>{window.Sky&&Sky.endret();ok(true)};t.onerror=t.onabort=()=>{alert('Kunne ikke lagre. Ta en sikkerhetskopi under «Sikkerhetskopi og sky» i Jaktsekken og sjekk ledig plass.');ok(false)}})}
 
 /* Skjemadefinisjon: [nøkkel, ledetekst, enheter, avansert, valg] */
 const F={
