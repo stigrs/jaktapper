@@ -8,6 +8,8 @@ Kulebane er en punktmassemodell for flatbanekyting med G1- og G7-motstandskurver
 
 Mot Lapua-appen er avviket i fall høyst 0,5 cm ut til 600 m for Lapua TRX 120 gr, med BC-korreksjon 0,96. For Lapua Mega 150 gr, uten korreksjon, er avviket under 1 cm ut til 400 m.
 
+Mot Hornady 4DOF, uten korreksjon, er avviket i fall høyst 1 cm ut til 500 m og 3 cm ved 600 m for Hornady CX 150 gr.
+
 Valideringen gjelder samsvar med produsentenes beregninger. Modellen er ikke validert mot egne skyteforsøk.
 
 ## Teoretisk grunnlag
@@ -154,6 +156,20 @@ Betingelser: .308 Win, G1 0,330, v₀ 850 m/s, sikte 46,75 mm, stigning 11″, i
 
 Over 400 m avviker hastigheten økende. Trolig beskriver G1-kurven denne kuleformen dårlig ved lav fart.
 
+### Hornady CX 150 gr mot 4DOF
+
+Betingelser: kaliber .308, G1 0,418 \[10\], kulelengde 34,3 mm \[11\], v₀ 820 m/s, sikte 48 mm, stigning 8,7″, innskutt 100 m. Skuddforhold 10 °C, 989,48 hPa, 50 %, uten vind; samme vær er forutsatt ved innskyting. f = 1. 4DOF-tallene er fra Hornadys app \[12\].
+
+| Hold (m) | Fall 4DOF / Kulebane (cm) | Spinndrift 4DOF / Kulebane (cm) |
+| --- | --- | --- |
+| 200 | 12,7 / 12,7 | 0,5 / 0,5 |
+| 300 | 46,7 / 46,6 | 1,5 / 1,5 |
+| 400 | 106,5 / 106,3 | 3,1 / 3,2 |
+| 500 | 198,5 / 197,5 | 5,7 / 5,6 |
+| 600 | 330,7 / 327,7 | 9,4 / 9,2 |
+
+Spinndriften er regnet fra siktelinjen ved 100 m. Ingen faktor er tilpasset disse tallene. CX er en homogen kule, så homogene kuler trenger ikke alltid korreksjon.
+
 ### Korreksjonsfaktorer
 
 | Kule | f i biblioteket | Grunnlag |
@@ -196,5 +212,8 @@ Neste steg er skyting: mål v₀ med kronograf og treffpunkt ved lengste aktuell
 7. Lapua Ballistics-appen og Lapuas datablad. Skjermbilder og PDF-er innhentet av forfatteren.
 8. Barnes TrueData-appen. Skjermbilder innhentet av forfatteren.
 9. Barnes’ nettside, balistikktabell for VOR-TX .308 Win 130 gr. Skjermbilder innhentet av forfatteren.
+10. [Produktdata for Hornady 30 Cal .308 150 gr CX (BC)](https://www.grafs.com/catalog/product/productId/99786), Graf & Sons.
+11. [Kulelengde for Hornady CX 150 gr](https://xxlreloading.com/bullets/.308-%7C-150gr-hornady-cx), XXL Reloading.
+12. Hornady 4DOF-appen. Skjermbilder innhentet av forfatteren.
 
 Bøkene \[1\] og \[2\] er ikke lest i forbindelse med denne rapporten. Formlene for spinndrift og hopp er gjengitt slik de står i koden, og samsvarer med [uavhengige implementasjoner](https://docs.rs/crate/ballistics-engine/0.31.0/source/src/aerodynamic_jump.rs) som viser til Litz.
