@@ -286,6 +286,19 @@ def test_pakkelisten_flyttes_fra_jaktlogg_og_verktoy_regner(v):
     g.screenshot(path="/tmp/rv/startside.png")
 
 
+def test_bc_korreksjon(v):
+    g = v.enhet()
+    v.aapne(g, "kulebane")
+    assert g.input_value("#i_bck") == "1"
+    valg = g.evaluate("[...document.querySelector('#lib').options].find(o=>o.text.includes('TRX N585')).value")
+    # kulevalget ligger i et panel som bare vises fra patronmenyen
+    g.evaluate("v=>{const e=document.querySelector('#lib');e.value=v;e.onchange()}", valg)
+    assert g.input_value("#i_bc7") == "0,19" and g.input_value("#i_bck") == "0,93"
+    g.wait_for_timeout(300)
+    v.aapne(g, "kulebane")
+    assert g.input_value("#i_bck") == "0,93"
+
+
 def test_skuddplass_og_bilde_synkes(v):
     a, b = v.enhet(), v.enhet()
     a.context.grant_permissions(["geolocation"])
