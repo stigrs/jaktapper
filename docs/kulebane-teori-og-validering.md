@@ -16,6 +16,8 @@ Mot Hornadys tabell (268 ladninger, uten korreksjon) er medianavviket i fall 0,3
 
 Mot Federals katalog (154 ladninger, uten korreksjon) er medianavviket i fall 0,1 cm ved 300 yd (274 m).
 
+Mot Lapuas katalog (65 riflepatroner, uten korreksjon) er medianavviket i fall 0,3 cm ved 300 m.
+
 Valideringen gjelder samsvar med produsentenes beregninger. Modellen er ikke validert mot egne skyteforsøk.
 
 ## Teoretisk grunnlag
@@ -252,6 +254,20 @@ Under ca. 400 m/s beholder Kulebane mer fart og gir mindre fall enn Hornady. Det
 
 Medianavviket ved 500 yd er 0,8 m/s i hastighet og 0,3 cm i sidevindavdrift. For de 60 ladningene med oppgitt G7 er fallet tilsvarende, mens hastigheten skiller 3,5 m/s (median). .45-70 300 gr skiller tydelig (18 cm ved 300 yd); årsaken er ikke avklart. Ladninger uten oppgitt BC er ikke sammenlignet.
 
+### Lapuas produktkatalog
+
+65 riflepatroner fra Lapuas katalog for 2026 \[17\] er regnet med oppgitt G1 BC og v₀, uten korreksjon. Sikte 40 mm og innskyting ved 100 m. Katalogen oppgir ikke vær; standardatmosfære er forutsatt.
+
+| Hold (m) | Fall, median / 90 % innenfor (cm) |
+| --- | --- |
+| 200 | 0,1 / 0,9 |
+| 300 | 0,3 / 0,9 |
+| 600 | 1,7 / 6,7 |
+
+For .22 LR (G1 0,172, innskutt 50 m) avviker fallet under 0,5 cm ved 100 og 200 m, og inntil 1,4 cm for pistolpatroner. Vindavdriften for riflepatronene er 3–4 % større i Kulebane. Med f = 0,96 (TRX 120 gr) og 0,93 (TRX 150 gr) ligger hastigheten nærmere katalogen, og fallet avviker under 1,5 cm ved 300 m.
+
+Tre patroner har trolig feil BC i katalogen: 6,5×55 MaxRT 144 gr (0,201, trolig 0,670), 6,5×55 Scenar 139 gr (0,424, trolig 0,578) og 8×57 IRS Naturalis 180 gr (0,248, trolig 0,357). Med de andre verdiene avviker fallet under 3 cm ved 600 m. For 6,5×55 Mega 156 gr gir katalogen ca. 7 cm mer fall ved 300 m enn Kulebane; årsaken er ikke avklart.
+
 ### Korreksjonsfaktorer
 
 | Kule | f i biblioteket | Grunnlag |
@@ -301,5 +317,6 @@ Neste steg er skyting: mål v₀ med kronograf og treffpunkt ved lengste aktuell
 14. Barnes. *Centerfire Rifle Ballistics*, metrisk katalogtabell (PDF). Innhentet av forfatteren.
 15. Hornady. *Metric Ballistics Chart 2022* (PDF). Innhentet av forfatteren.
 16. Federal. *2026 Federal Catalog* (PDF). Innhentet av forfatteren.
+17. Lapua. *Product Catalog 2026* (PDF). Innhentet av forfatteren.
 
 Bøkene \[1\] og \[2\] er ikke lest i forbindelse med denne rapporten. Formlene for spinndrift og hopp er gjengitt slik de står i koden, og samsvarer med [uavhengige implementasjoner](https://docs.rs/crate/ballistics-engine/0.31.0/source/src/aerodynamic_jump.rs) som viser til Litz.
