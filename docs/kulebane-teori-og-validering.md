@@ -227,7 +227,7 @@ Anslagsenergien er E = ½mu². Antall klikk er avviket delt på klikkverdien ved
 
 ### Kataloger: forutsetninger og detaljer
 
-**Barnes:** 135 fabrikkladninger, sikte 38 mm, innskutt 100 m (to revolverladninger ved 50 m, ikke med i tallene). Vær er ikke oppgitt; 15 °C, 1013,25 hPa og tørr luft er forutsatt. Ved 150 m er avviket 0,03 / 0,08 cm. BC for LRX 139 og 145 gr (7 mm) i biblioteket er rettet til katalogens 0,470 og 0,486.
+**Barnes:** 135 fabrikkladninger, sikte 38 mm, innskutt 100 m (to revolverladninger ved 50 m, ikke med i tallene). Vær er ikke oppgitt; 15 °C, 1013,25 hPa og tørr luft er forutsatt. Ved 150 m er avviket 0,03 / 0,08 cm. Merknad: Katalogen gjelder fabrikkammunisjon, og Barnes er kjent for å bruke andre kuler i den enn i ladekomponentene. Katalogverdiene brukes derfor ikke til å oppdatere biblioteket. For LRX 139 og 145 gr (7 mm) beholder biblioteket 0,434 og 0,449 fra Barnes’ ladedata, selv om katalogen oppgir 0,470 og 0,486.
 
 **Hornady:** 268 riflelaster, sikte 5 cm, innskutt 100 m, standardatmosfære forutsatt. Tallene gjelder v₀ minst 550 m/s. Ved 150 m er avviket 0,03 / 0,07 cm. Lavhastighetsavvikene gjelder særlig .17 HMR, .22 WMR, .218 Bee og underlydspatroner; .300 Blackout 208 gr skiller 13 cm ved 200 m. Årsaken er ikke avklart. Over 1150 m/s skiller hastigheten opptil 30 m/s, men fallet under 2 cm.
 
