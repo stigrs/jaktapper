@@ -1,3 +1,4 @@
+import json
 """Tester appene i Chromium mot en etterlignet Firebase. Kjør: python3 tests/test_apper.py
 Krever Playwright (pip install playwright && playwright install chromium). Bruker bare oppdiktede data."""
 import base64, functools, http.server, json, pathlib, re, socketserver, sys, tempfile, threading, traceback
@@ -78,8 +79,12 @@ def skytefil():
 
 
 def hent_inn(g, fil):
-    g.click("[data-tab=oppsett]")
-    g.set_input_files("#imp", fil)
+    tilbake = g.url
+    g.goto(tilbake.split("skytelogg/")[0] + "sikkerhet/")
+    g.wait_for_timeout(800)
+    g.set_input_files("#hent", fil)
+    g.wait_for_timeout(800)
+    g.goto(tilbake)
     g.wait_for_timeout(1500)
 
 
@@ -444,6 +449,29 @@ def test_fjerne_fra_vaapenskapet_beholder_loggene(v):
     a.click("[data-vis='Lapua TRX']")
     assert a.locator("[data-fjern=r1]").count() == 1
     assert a.evaluate("Ammo.fjernede().length") == 0
+
+
+def test_eldre_sikkerhetskopier_hentes_paa_fellessiden(v):
+    g = v.enhet()
+    v.aapne(g, "sikkerhet")
+    for fil in [
+        {"app": "jaktlogg", "versjon": 1, "turer": [{"id": "t1", "dato": "2026-10-01", "type": "Post", "terreng": "A", "endret": 1}], "slettet": {}},
+        {"skytelogg": [{"id": "s1", "dato": "2026-10-01", "type": "okt", "vapen": "r1", "skudd": "5", "endret": 1}], "vapen": [{"id": "r1", "navn": "Sauer", "cal": "6,5x55"}]},
+        {"profiles": [{"id": "r1", "name": "Sauer", "cal": "6,5x55"}], "entries": [{"id": "e1", "profile": "r1", "date": "2026-10-01", "res": []}]},
+    ]:
+        g.set_input_files("#hent", files=[{"name": "k.json", "mimeType": "application/json", "buffer": json.dumps(fil).encode()}])
+        g.wait_for_timeout(600)
+        assert "Hentet" in g.locator("#kstat").text_content(), g.locator("#kstat").text_content()
+    v.aapne(g, "jaktlogg")
+    assert g.evaluate("JSON.parse(localStorage.getItem('jaktlogg.v1')).turer.length") == 1
+    assert "Post" in g.locator("body").text_content(), g.locator("body").text_content()[:600]
+    v.aapne(g, "skytelogg")
+    assert "Sauer" in g.locator("body").text_content()
+    v.aapne(g, "ladelogg")
+    assert g.locator("[data-a=edit]").count() == 1
+    for app in ["jaktlogg", "kulebane", "ladelogg", "skytelogg", "gruppeanalyse"]:
+        v.aapne(g, app)
+        assert g.locator("input[type=file][accept*=json]").count() == 0, app
 
 
 if __name__ == "__main__":

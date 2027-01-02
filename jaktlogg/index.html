@@ -61,9 +61,9 @@ label.sj,.sj{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;p
 "use strict";
 const NOKKEL="jaktlogg.v1";
 let db={turer:[],steder:{}};
-try{const raa=localStorage.getItem(NOKKEL);if(raa){try{db=JSON.parse(raa)}catch(e){localStorage.setItem(NOKKEL+".odelagt",raa);alert("Loggen kunne ikke leses. Importer siste sikkerhetskopi.")}}}catch(e){}
+try{const raa=localStorage.getItem(NOKKEL);if(raa){try{db=JSON.parse(raa)}catch(e){localStorage.setItem(NOKKEL+".odelagt",raa);alert("Loggen kunne ikke leses. Hent sikkerhetskopien under «Sikkerhetskopi og sky» i Jaktsekken.")}}}catch(e){}
 db.slettet??={};
-const lagre=()=>{try{localStorage.setItem(NOKKEL,JSON.stringify(db));window.etterLagring?.()}catch(e){alert("Kunne ikke lagre. Ta en sikkerhetskopi nå.")}};
+const lagre=()=>{try{localStorage.setItem(NOKKEL,JSON.stringify(db));window.etterLagring?.()}catch(e){alert("Kunne ikke lagre. Ta en sikkerhetskopi nå under «Sikkerhetskopi og sky» i Jaktsekken.")}};
 // Arter med jakt- eller fangsttid, jf. forskrift 2022-01-21-128
 const ARTER={
  "Hjortevilt":["Elg","Hjort","Rådyr","Villrein","Dåhjort","Muflon"],
@@ -138,12 +138,12 @@ function tegnListe(){
 document.addEventListener("click",e=>{const x=e.target.closest(".gr>summary");if(x)apne[x.parentNode.dataset.gr]=!x.parentNode.open});
 const sesonger=()=>[...new Set(db.turer.map(t=>sesong(t.dato)))].sort();
 const nullstill=()=>Object.assign(F,{sesong:"",type:"",terreng:"",hund:"",res:"",q:""});
-const trengerKopi=()=>db.ulagret&&(!db.kopi||Date.now()-db.kopi>14*864e5);
+
 function logg(){
  for(const k of ["type","terreng","hund"])if(F[k]&&!uniq(k).includes(F[k]))F[k]="";
  if(F.sesong&&!sesonger().includes(F.sesong))F.sesong="";
- if(!db.turer.length){m.innerHTML=`<h1><img src="icon.png" alt="">Jaktlogg</h1><div class="kort">Ingen turer ennå. Importer <b>jaktlogg-2026.json</b> under «Mer», eller trykk «Ny tur».</div>`;return}
- m.innerHTML=`<h1><img src="icon.png" alt="">Jaktlogg</h1>${trengerKopi()?`<div class="kort">Du har endringer uten sikkerhetskopi${db.kopi?" (siste kopi "+new Date(db.kopi).toLocaleDateString("nb")+")":""}. <button id="eksp">Lagre kopi nå</button></div>`:""}<input data-f="q" type="search" placeholder="Søk i loggen" value="${h(F.q)}">
+ if(!db.turer.length){m.innerHTML=`<h1><img src="icon.png" alt="">Jaktlogg</h1><div class="kort">Ingen turer ennå. Trykk «Ny tur», eller hent en tidligere logg under «Sikkerhetskopi og sky» i Jaktsekken.</div>`;return}
+ m.innerHTML=`<h1><img src="icon.png" alt="">Jaktlogg</h1><input data-f="q" type="search" placeholder="Søk i loggen" value="${h(F.q)}">
  <div class="r" style="margin-top:8px">${valg("sesong","Alle sesonger",[...new Set(db.turer.map(t=>sesong(t.dato)))].sort(),F.sesong)}${valg("type","Alle jakttyper",uniq("type"),F.type)}${valg("terreng","Alle terreng",uniq("terreng"),F.terreng)}${valg("hund","Alle hunder",uniq("hund"),F.hund)}
  <select data-f="res">${[["","Alle resultater"],["sett","Vilt sett"],["felt","Vilt skutt"]].map(([v,n])=>`<option value="${v}"${F.res===v?" selected":""}>${n}</option>`).join("")}</select>
  <select data-f="sort">${[["ny","Nyeste først"],["gammel","Eldste først"],["terreng","Etter terreng"],["type","Etter jakttype"],["sett","Mest skutt/sett"]].map(([v,n])=>`<option value="${v}"${F.sort===v?" selected":""}>${n}</option>`).join("")}</select></div><div id="liste"></div>`;
@@ -272,12 +272,10 @@ const meny=(id,navn,innhold)=>`<details class="meny" data-meny="${id}"${merApne.
 document.addEventListener("toggle",e=>{const id=e.target.dataset?.meny;if(id)e.target.open?merApne.add(id):merApne.delete(id)},true);
 function mer(){
  const terr=[...new Set([...uniq("terreng"),...Object.keys(db.steder)])];
- m.innerHTML=`<h1>Mer</h1>${importsvar()}<button class="meny" data-v="liste">Sjekkliste for jakt</button>
+ m.innerHTML=`<h1>Mer</h1><button class="meny" data-v="liste">Sjekkliste for jakt</button>
  ${meny("pos","Terrengposisjoner",`<p class="svak">Brukes til å hente vær fra Yr.</p>${terr.map(n=>{const s=db.steder[n];return `<div class="kort"><b>${h(n)}</b><div class="r"><input data-pos="${h(n)}" aria-label="Breddegrad, lengdegrad" placeholder="60.1234, 10.1234" value="${s?s.lat+", "+s.lon:""}"><button data-gps="${h(n)}">Bruk min posisjon</button></div></div>`}).join("")||'<p class="svak">Importer eller registrer en tur først.</p>'}`)}
  ${window.skyseksjon?meny("sky","Skylagring",skyseksjon()):""}
- ${meny("kopi","Sikkerhetskopi og eksport",`<p class="svak">Loggen lagres på denne enheten. Lagre en kopi i Filer/iCloud med jevne mellomrom.</p>
- <div class="kn"><button class="prim" id="eksp">Lagre kopi (JSON)</button><button id="csv">Eksporter til regneark (CSV)</button></div>
- <label for="imp">Importer JSON (slås sammen med loggen; dine nyere endringer beholdes)</label><input id="imp" type="file" accept=".json,application/json">`)}`;
+ ${meny("kopi","Eksport",`<button id="csv">Eksporter til regneark (CSV)</button>`)}`;
 }
 async function lagreFil(navn,tekst,type){
  const fil=new File([tekst],navn,{type});
@@ -298,32 +296,7 @@ function rens(t){
  if(t.ammo)x.ammo=String(t.ammo);
  x.obs=(t.obs||[]).map(o=>({art:String(o.art),ant:+o.ant||0,kj:o.kj===undefined?undefined:String(o.kj)}));x.felt=(t.felt||[]).map(f=>({art:String(f.art),ant:+f.ant||0,av:f.av==="laget"?"laget":"meg",vekt:f.vekt?+f.vekt:null,kl:String(f.kl||""),kj:f.kj===undefined?undefined:String(f.kj)}));return oppgrader(x);
 }
-const innhold=t=>JSON.stringify({...rens(t),endret:0});
-let ventende=null;
-function importer(tekst){
- const d=JSON.parse(tekst);
- if(d.app!=="jaktlogg"||!Array.isArray(d.turer))throw new Error("Ikke en jaktlogg-fil");
- const map=new Map(db.turer.map(t=>[t.id,t])),r={nye:0,oppdatert:0,ulike:[],slettede:[]};
- for(const x of d.turer.map(rens)){const lokal=map.get(x.id);
-  if(!lokal){if(db.slettet[x.id]>=x.endret)r.slettede.push(x);else{map.set(x.id,x);r.nye++}}
-  else if(innhold(lokal)!==innhold(x)){if(x.endret>(lokal.endret||0)){map.set(x.id,x);r.oppdatert++}else r.ulike.push(x)}}
- db.turer=[...map.values()];
- for(const[n,s]of Object.entries(d.steder||{}))if(!db.steder[n]&&isFinite(s.lat)&&isFinite(s.lon))db.steder[n]={lat:+s.lat,lon:+s.lon};
- for(const[id,v]of Object.entries(d.sjekk||{})){const x=sjekkRens(v);if(x&&x.endret>((db.sjekk||={})[id]?.endret||0))db.sjekk[id]=x}
- bildeImport(d.bilder).then(()=>{if(visning==="logg")logg()}).catch(()=>alert("Kunne ikke hente bildene fra filen."));
- lagre();ventende=r;return r;
-}
-function importsvar(){
- const r=ventende;if(!r)return "";
- return `<div class="kort" role="status">Import ferdig: ${r.nye} nye og ${r.oppdatert} oppdaterte.
- ${r.ulike.length?`<p>${r.ulike.length} turer er annerledes i filen. Dine versjoner er beholdt.</p><button id="brukfil">Bruk filens versjon</button>`:""}
- ${r.slettede.length?`<p>${r.slettede.length} slettede turer ble ikke hentet tilbake.</p><button id="hent">Hent dem tilbake</button>`:""}</div>`;
-}
-function hentInn(liste){
- const map=new Map(db.turer.map(t=>[t.id,t]));for(const x of liste){map.set(x.id,{...x,endret:Date.now()});delete db.slettet[x.id]}
- db.turer=[...map.values()];db.ulagret=true;lagre();liste.length=0;mer();
-}
-function vis(v){visning=v;endretSkjema=false;if(v!=="mer")ventende=null;if(v!=="ny")red=null;({logg,ny:skjema,stat,mer,liste:sjekkVis})[v]();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(v==="liste"?"mer":v)));scrollTo(0,0)}
+function vis(v){visning=v;endretSkjema=false;if(v!=="ny")red=null;({logg,ny:skjema,stat,mer,liste:sjekkVis})[v]();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(v==="liste"?"mer":v)));scrollTo(0,0)}
 function settPos(n,lat,lon){db.steder[n]={lat:+lat.toFixed(4),lon:+lon.toFixed(4),endret:Date.now()};delete db.stedSlettet?.[n];lagre()}
 
 document.addEventListener("click",e=>{
@@ -334,11 +307,6 @@ document.addEventListener("click",e=>{
  else if(d.gps){navigator.geolocation.getCurrentPosition(p=>{settPos(d.gps,p.coords.latitude,p.coords.longitude);mer()},()=>alert("Fikk ikke posisjon. Skriv inn koordinatene."))}
  else if(b.id==="yr")hentYr();
  else if(b.id==="avbryt"){if(forkast())vis("logg")}
- else if(b.id==="eksp")lagreFil("jaktlogg-"+new Date().toLocaleDateString("sv")+".json",JSON.stringify({app:"jaktlogg",versjon:1,...db,bilder:[...bilder.values()]},null,1),"application/json").then(ok=>{if(ok){db.kopi=Date.now();db.ulagret=false;lagre();if(visning==="logg")logg()}});
- else if(b.id==="flereobs")endretSkjema=true,document.getElementById("obsrader").insertAdjacentHTML("beforeend",obsrad({}));
- else if(b.id==="flere")endretSkjema=true,document.getElementById("felt").insertAdjacentHTML("beforeend",feltrad({}));
- else if(b.id==="brukfil")hentInn(ventende.ulike);
- else if(b.id==="hent")hentInn(ventende.slettede);
  else if(b.id==="csv")lagreFil("jaktlogg.csv",csv(),"text/csv");
 });
 for(const type of ["input","change"])document.addEventListener(type,e=>{if(e.target.closest("#sk"))endretSkjema=true});
@@ -348,7 +316,6 @@ document.addEventListener("change",async e=>{
  const n=e.target.dataset.pos;
  if(n!==undefined){const v=e.target.value.trim();if(!v){delete db.steder[n];(db.stedSlettet??={})[n]=Date.now();lagre();return}
   const x=v.match(/^(-?\d+(?:\.\d+)?)[\s,;]+(-?\d+(?:\.\d+)?)$/);if(x&&Math.abs(x[1])<=90&&Math.abs(x[2])<=180)settPos(n,+x[1],+x[2]);else alert("Skriv som 60.1234, 10.1234 (punktum som desimaltegn).")}
- if(e.target.id==="imp"&&e.target.files[0]){try{importer(await e.target.files[0].text());mer();scrollTo(0,0)}catch(err){alert("Import feilet: "+err.message)}}
 });
 document.addEventListener("submit",e=>{
  if(e.target.closest(".sky"))return;

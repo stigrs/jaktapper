@@ -103,11 +103,7 @@ h2{font-size:16px;margin:0 0 8px}#hstat{color:var(--mut);margin:0}#hstat:empty{d
 <p id="msg" role="status"></p>
 </section>
 </main>
-<section id="saved" hidden><div class="card"><h2>Sikkerhetskopi</h2>
-<button class="pri" id="backup" style="width:100%">Lagre sikkerhetskopi</button>
-<label class="btn" style="display:block;text-align:center;margin-top:8px">Gjenopprett fra fil<input id="restore" type="file" accept=".json,application/json" hidden></label>
-<p style="color:var(--mut);margin:8px 0 0">For iCloud: velg «Arkiver i Filer» og deretter iCloud Drive.</p>
-<p id="bstat" role="status" style="margin:6px 0 0"></p></div><div id="skyboks"></div><div class="card"><h2>Lagrede resultater</h2><p id="hstat">Kobler til lagring …</p><div id="hist"></div></div></section>
+<section id="saved" hidden><div id="skyboks"></div><div class="card"><h2>Lagrede resultater</h2><p id="hstat">Kobler til lagring …</p><div id="hist"></div></div></section>
 <style>
 [hidden]{display:none!important}body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 #saved{max-width:760px;margin:auto;padding:10px}
@@ -272,18 +268,8 @@ const refresh=async()=>{const a=await tx('readonly',o=>o.getAll());all=a;lest=tr
 store_={upload:b=>new Promise((ok,no)=>{const f=new FileReader;f.onload=()=>ok({id:f.result});f.onerror=no;f.readAsDataURL(b)}),delete:async()=>{}};navigator.storage?.persist?.();
 Sky.start({app:'gruppeanalyse',klar:()=>lest,hent:()=>new Map(all.map(r=>[r.id,r])),
  async bruk(ny,slett){for(const[,v]of ny)if(valid(v))await tx('readwrite',o=>o.put(v));for(const id of slett)await tx('readwrite',o=>o.delete(id));await refresh()}});Sky.tegn($('skyboks'))}catch(e){hs('Lagring er ikke tilgjengelig i denne nettleseren.')}})();
-const bs=t=>$('bstat').textContent=t;
-const lastBackup=()=>{try{const t=+localStorage.getItem('ga-backup');if(t)bs('Siste sikkerhetskopi startet '+new Date(t).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'}))}catch(e){}};lastBackup();
-const stamp=()=>{try{localStorage.setItem('ga-backup',Date.now())}catch(e){}lastBackup()};
-$('backup').onclick=async()=>{if(!all.length){bs('Det er ingen lagrede resultater å kopiere.');return}
-const name=`gruppeanalyse-${new Date().toISOString().slice(0,10)}.json`,file=new File([JSON.stringify({app:'gruppeanalyse',version:1,results:all})],name,{type:'application/json'});
-if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});stamp();return}catch(e){if(e.name==='AbortError')return}}
-const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);stamp()};
 const N=['t','dist','n','g','moa','w','h','mr','mx','my'];
 const valid=r=>r&&typeof r.id==='string'&&typeof r.name==='string'&&N.every(k=>Number.isFinite(r[k]))&&(r.img===null||(typeof r.img==='string'&&r.img.startsWith('data:image/')));
-$('restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-try{const d=JSON.parse(await f.text());if(d.app!=='gruppeanalyse'||!Array.isArray(d.results))throw 0;const ok=d.results.filter(valid),have=new Set(all.map(r=>r.id)),add=ok.filter(r=>!have.has(r.id));
-for(const r of add)await tx('readwrite',o=>o.put(r));await refresh();Sky.endret();bs(`Gjenopprettet ${add.length} resultat(er). ${ok.length-add.length} fantes fra før.`+(d.results.length>ok.length?' Noen kunne ikke leses.':''))}catch(err){bs('Filen er ikke en gyldig sikkerhetskopi fra Gruppeanalyse.')}};
 $('store').onclick=async()=>{const r=analyse(),say=t=>$('msg').textContent=t;if(!r||!r.n){say('Fullfør analysen (skala, sikte og treff) før du lagrer.');return}if(!col){say('Lagring er ikke tilgjengelig akkurat nå.');return}
 const b=$('store');b.disabled=true;say('Lagrer …');
 const rec={t:Date.now(),name:$('name').value,info:$('info').value.trim(),dist:num('dist'),n:r.n,g:r.g,moa:moa(r.g),w:r.w,h:r.h,mr:r.mr,mx:r.mx,my:r.my,shots:r.P.map(p=>({x:p.x,y:p.y})),img:null};

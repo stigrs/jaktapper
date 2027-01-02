@@ -56,7 +56,7 @@ const startskudd=(v=vid)=>sum(mine("start",v));
 const totalt=(v=vid)=>sum(mine("okt",v))+startskudd(v);
 const valg=v=>vapenliste().map(w=>`<option value="${esc(w.id)}"${w.id===v?" selected":""}>${esc(merkelapp(w))}</option>`).join("");
 const velger=()=>`<label>Våpen<select id="vv">${valg(vid)}</select></label>`;
-const ingenVapen=`<p class="mu">Ingen våpen ennå. Legg inn et våpen her eller hent en fil under Innstillinger.</p><button class="btn pri" data-a="nyttv">＋ Nytt våpen</button>`;
+const ingenVapen=`<p class="mu">Ingen våpen ennå. Legg inn et våpen her eller hent en sikkerhetskopi under «Sikkerhetskopi og sky» i Jaktsekken.</p><button class="btn pri" data-a="nyttv">＋ Nytt våpen</button>`;
 
 /* .22 LR og hagle lades ikke hjemme: ammunisjonen er alltid fabrikk */
 const bareFabrikk=v=>{const w=Vapen.finn(v);return !!w&&!Vapen.kanLades(w)};
@@ -109,7 +109,7 @@ const V={
   return `${vapenliste().map(w=>{const kjent=Vapen.finn(w.id);return `<h2>${esc(merkelapp(w))}</h2><div class="card fast">${MAL.filter(([k])=>w[k]!=null&&w[k]!=="").map(([k,l,e])=>`<div class="topp"><span class="mu">${l}</span><span>${esc(["cal","demper","sikte","dir"].includes(k)?w[k]:String(w[k]).replace(".",","))}${e?" "+e:""}</span></div>`).join("")}<div class="topp"><span class="mu">Skudd totalt</span><b>${totalt(w.id)}</b></div></div>
   ${!kjent?"":w.slettet?`<button class="btn" data-a="angre" data-id="${w.id}">Gjenopprett våpenet</button>`:`<button class="btn" data-a="vapen" data-id="${w.id}">Endre våpenkort</button>`}<label>Skudd før loggen startet<input data-start="${esc(w.id)}" inputmode="numeric" value="${startskudd(w.id)||""}" placeholder="0"></label>${kjent&&!w.slettet?`<button class="btn" data-a="slettv" data-id="${w.id}">Slett våpenet</button>`:""}`}).join("")}<button class="btn pri" data-a="nyttv">＋ Nytt våpen</button>`},
  oppsett(){return `${meny("sky","Skylagring",'<div id="skyboks"></div>')}
- ${meny("kopi","Sikkerhetskopi og eksport",`<button class="btn" data-a="eksport">Lagre sikkerhetskopi</button><button class="btn" data-a="csv">Eksporter til Excel (CSV)</button><label>Hent fra fil (ingenting slettes)<input type="file" id="imp" accept=".json,application/json"></label>`)}`}
+ ${meny("kopi","Eksport",`<button class="btn" data-a="csv">Eksporter til Excel (CSV)</button>`)}`}
 };
 function tegn(){
  if(lesefeil){$("#m").innerHTML='<div class="card"><b>Kunne ikke lese loggen.</b><p>Ingenting blir lagret eller synkronisert, så dataene blir ikke overskrevet.</p></div>';return}
@@ -136,14 +136,13 @@ document.addEventListener("click",ev=>{
  if(a==="slettv"&&confirm("Slette våpenet? Det fjernes også fra Kulebane og Ladelogg. Skyteloggen beholdes.")){Vapen.slett(id);tegn()}
  if(a==="nyttv")Vapen.dialog({},w=>{vid=w.id;tegn()});
  if(a==="vapen")Vapen.dialog(Vapen.finn(id),tegn);
- if(a==="eksport")eksport();
 });
 document.addEventListener("input",ev=>{if(ev.target.closest("#f"))endretSkjema=true});
 document.addEventListener("change",ev=>{if(ev.target.dataset?.start!=null)settStart(ev.target);
  if(ev.target.name==="ammo")$("#nyammo").hidden=ev.target.value!=="*";
  if(ev.target.name==="vapen"&&red){const f=ev.target.form,forrige=sisteAkt(red.vapen);for(const e of f.elements)if(e.name&&e.name!=="aktny")red[e.name]=e.name==="akt"&&e.value==="*"?f.elements.aktny.value:e.value;
   if(red.type==="okt"&&!S.some(p=>p.id===red.id)){if(!red.akt||red.akt===forrige)red.akt=sisteAkt(red.vapen);red.ammo=""}tegn();return}
- if(ev.target.name==="akt"){const l=ev.target.form.elements.aktny.parentNode;l.hidden=ev.target.value!=="*";if(!l.hidden)l.firstElementChild.focus()}if(ev.target.id==="vv"){vid=ev.target.value;forste=true;tegn()}if(ev.target.id==="imp"&&ev.target.files[0])hent(ev.target.files[0])});
+ if(ev.target.name==="akt"){const l=ev.target.form.elements.aktny.parentNode;l.hidden=ev.target.value!=="*";if(!l.hidden)l.firstElementChild.focus()}if(ev.target.id==="vv"){vid=ev.target.value;forste=true;tegn()}});
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d.dataset?.gr)d.open?apne.add(d.dataset.gr):apne.delete(d.dataset.gr)},true);
 document.addEventListener("submit",ev=>{if(ev.target.id!=="f")return;ev.preventDefault();
  const x={...red};for(const e of ev.target.elements)if(e.name)x[e.name]=e.value.trim();
@@ -159,7 +158,7 @@ addEventListener("beforeunload",e=>{if(endretSkjema)e.preventDefault()});
 function del(navnet,innhold,mime){const f=new File([innhold],navnet,{type:mime});
  if(navigator.canShare?.({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});
  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-const eksport=()=>del("skytelogg-"+idag()+".json",JSON.stringify({skytelogg:S,vapen:vapenliste().filter(w=>Vapen.finn(w.id))}),"application/json");
+
 /* samme kolonner som regnearket; tekst som ligner en formel får apostrof foran */
 function csv(){les();
  const celle=v=>{let t=String(v??"");if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
@@ -172,22 +171,6 @@ function settStart(e){const v=e.value.trim(),id=e.dataset.start;
  if(v&&!/^\d+$/.test(v)){alert("Antall skudd må være et helt tall.");e.value=startskudd(id)||"";return}
  const p=rens({id:"start-"+id,type:"start",vapen:id,dato:idag(),skudd:v||"0",endret:Date.now()});
  if(p&&endre(l=>[...l.filter(o=>o.id!==p.id),p]))setTimeout(tegn)}
-/* nye oppføringer legges til; de som avviker fra det som finnes, erstattes bare etter bekreftelse */
-async function hent(fil){
- let d;try{d=JSON.parse(await fil.text());if(!Array.isArray(d.skytelogg))throw 0}catch(e){return alert("Dette er ikke en skyteloggfil.")}
- les();if(lesefeil)return tegn();
- const inn=[],feil=[];for(const r of d.skytelogg){const p=rens(r);if(p?.type==="ammo")continue;p&&ekteDato(p.dato)?inn.push(p):feil.push(r?.dato||"uten dato")}
- const har=new Map(S.map(p=>[p.id,p])),nye=inn.filter(p=>!har.has(p.id));
- const ulike=inn.filter(p=>{const x=har.get(p.id);return x&&FELT.some(k=>!(p.type==="start"&&k==="dato")&&p[k]!==x[k])});
- const kort=Array.isArray(d.vapen)?d.vapen.filter(w=>w&&typeof w.id==="string"):[];
- const endrede=kort.filter(w=>{const x=Vapen.finn(w.id);return x&&["navn","cal"].some(k=>w[k]&&w[k]!==x[k])});
- const bytt=(ulike.length||endrede.length)&&confirm(ulike.length+" oppføringer og "+endrede.length+" våpen finnes fra før med annet innhold. Erstatte dem med det som står i filen?");
- for(const w of kort){const x=Vapen.finn(w.id);if(!x){Vapen.leggTil(w);continue}
-  if(x.slettet&&!w.slettet)Vapen.gjenopprett(x);
-  if(bytt&&endrede.includes(w))Vapen.oppdater(w.id,{navn:w.navn||x.navn,cal:w.cal||x.cal})}
- const naa=Date.now(),legg=[...nye.map(p=>({...p,endret:p.endret||naa})),...(bytt?ulike.map(p=>({...p,endret:naa})):[])],ids=new Set(legg.map(p=>p.id));
- if(!endre(l=>[...l.filter(p=>!ids.has(p.id)),...legg]))return;
- forste=true;tegn();alert("La til "+nye.length+" og erstattet "+(bytt?ulike.length:0)+" oppføringer."+(feil.length?" "+feil.length+" ble ikke hentet på grunn av ugyldig dato: "+feil.join(", ")+".":""))}
 
 les();
 Vapen.vedEndring(()=>{if(!red)tegn()});

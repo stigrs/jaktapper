@@ -154,7 +154,7 @@ function cleaning(){
  return `<div class="row adv"><label>Rengjøring</label><div class="w"><select id="rens">${opts([['','Velg metode'],['*','Annen metode (skriv inn)'],...RENS,...mine],sel)}</select></div></div>`+
  (own?`<div class="row adv"><label>Metode</label><div class="w"><input data-k="hy_rens" value="${esc(v)}"></div></div>`:'')}
 
-/* Våpnene ligger i felles register. S.profiles er en kopi, så oppføringer og backup virker som før. */
+/* Våpnene ligger i felles register. S.profiles er en kopi, så oppføringene virker som før. */
 const CALS=Vapen.CALS;
 function projiser(){const brukt=new Set(S.entries.map(e=>e.profile));
  S.profiles=Vapen.alle(true).filter(w=>(!w.slettet&&Vapen.kanLades(w))||brukt.has(w.id)).map(w=>({id:w.id,name:w.navn||'Uten navn',cal:w.cal||''}))}
@@ -226,9 +226,7 @@ kalk(){if(Krutt.redigerer())return Krutt.html();return `${Krutt.html()}<h2>Omreg
 oppsett(){return `${meny('vaapen','Våpen',`${S.profiles.map(p=>`<div class="line"><span>${esc(p.name)}<br><small class="mu">${esc(p.cal)}</small></span><button class="btn alt" style="width:auto" data-a="pedit" data-id="${p.id}">Endre</button><button class="btn alt" style="width:auto" data-a="pdel" data-id="${p.id}">Slett</button></div>`).join('')}
  <button class="btn alt" data-a="padd">＋ Nytt våpen</button>`)}
  ${meny('sky','Skylagring','<div id="skyboks"></div>')}
- ${meny('kopi','Sikkerhetskopi og eksport',`<p class="mu">Data lagres på denne enheten, og i skyen hvis du er logget inn. Ta backup jevnlig, f.eks. til iCloud Drive.</p>
- <button class="btn" data-a="backup">Ta backup</button><button class="btn alt" data-a="csv">Eksporter CSV</button>
- <label class="btn alt">Gjenopprett fra backup<input type="file" id="imp" accept=".json,application/json" hidden></label>`)}`}};
+ ${meny('kopi','Eksport',`<button class="btn" data-a="csv">Eksporter CSV</button>`)}`}};
 
 function form(){
  return `<div class="line"><span>Vis avanserte innstillinger</span><input type="checkbox" id="adv"${S.adv?' checked':''}></div>
@@ -300,7 +298,7 @@ document.addEventListener('click',async ev=>{
  if(a==='padd'||a==='pedit')weapon(a==='pedit'?id:null);
  if(a==='pdel'){if(S.entries.some(e=>e.profile===id))return alert('Våpenet har oppføringer og kan ikke slettes.');
   if(confirm('Slette våpenet? Det fjernes også fra Kulebane.')){Vapen.slett(id);projiser();if(filter===id)filter='';await persist();render()}}
- if(a==='backup')share(`ladelogg-${today()}.json`,JSON.stringify({...S,krutt:Krutt.alle(),vapen:S.profiles.map(p=>Vapen.finn(p.id)).filter(Boolean)}),'application/json');
+
  if(a==='csv'){const keys=[...Object.values(F),W].flat().flatMap(([k,l,u])=>Array.isArray(u)?[k,k+'_u']:[k]);
   const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&num(v)==null)v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
   share('ladelogg.csv','\ufeff'+[['ladelot','dato','våpen',...keys,'stjerner','testnotater','serier'],...S.entries.map(e=>[e.nr,e.date,prof(e.profile).name,...keys.map(k=>e[k]),e.stars,e.testnot,e.res.map(r=>`hastigheter ${shots(r).filter(Boolean).join(' ')}; `+GR.map(([k,l])=>`${l}: ${r[k]||''}`).join('; ')).join(' | ')])].map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')}
@@ -325,10 +323,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;
  if(t.id==='skap'&&cur){cur.skap=t.checked;dirty=true}
  if(t.id==='adv'){S.adv=t.checked;document.body.classList.toggle('showadv',S.adv);persist()}
  if(t.id==='photo'&&t.files[0]){const e=cur,img=new Image();img.onload=()=>{const s=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);if(cur!==e)return;e.photos.push(c.toDataURL('image/jpeg',.8));dirty=true;render()};img.onerror=()=>alert('Kunne ikke lese bildet.');img.src=URL.createObjectURL(t.files[0])}
- if(t.id==='imp'&&t.files[0]){try{const d=JSON.parse(await t.files[0].text());
-  const ok=x=>/^[a-z0-9]+$/i.test(x);
-  if(!Array.isArray(d.profiles)||!Array.isArray(d.entries)||!d.profiles.every(p=>ok(p.id))||!d.entries.every(e=>ok(e.id)&&typeof e.date==='string'&&Array.isArray(e.res)))throw 0;
-  if(!confirm(`Erstatte alt med ${d.entries.length} oppføringer fra filen? Er du logget inn på skylagring, kan oppføringer som ikke er i filen, også bli slettet fra skyen.`))return;for(const p of d.profiles)Vapen.gjenopprett((Array.isArray(d.vapen)&&d.vapen.find(w=>w&&w.id===p.id))||{id:p.id,navn:p.name,cal:p.cal});Krutt.hentInn(d.krutt);delete d.vapen;delete d.krutt;for(const[a,n]of Object.entries(S.teller||{}))(d.teller||(d.teller={}))[a]=Math.max(n,d.teller[a]||0);S=d;filter='';projiser();await persist();go()}catch(x){alert('Ugyldig backupfil.')}}});
+});
 
 addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
 (async()=>{try{db=await open();S=await load()||S;lest=true;kjent=nokler()}catch(e){db=null;lesefeil=true}

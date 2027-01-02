@@ -18,13 +18,26 @@ async function lag(){
   gruppeanalyse:await idb("gruppeanalyse","readonly",o=>o.getAll()),
   bilder:await idb("bilder","readonly",o=>o.getAll())}}
 
-async function gjenopprett(d){
- if(d?.app!=="jaktappene"||!d.data)throw new Error("Dette er ikke en felles sikkerhetskopi. Eldre filer henter du inne i den enkelte appen.");
+/* filer fra den gamle sikkerhetskopien inne i hver app gjøres om til felles format */
+function fraEldre(d){
+ const ut=(data,mer)=>({app:"jaktappene",data,...mer}),vapen=Array.isArray(d.vapen)?d.vapen:null;
+ if(d?.app==="jaktlogg"&&Array.isArray(d.turer))return ut({"jaktlogg.v1":{turer:d.turer,steder:d.steder,sjekk:d.sjekk}},{bilder:d.bilder});
+ if(d?.app==="gruppeanalyse"&&Array.isArray(d.results))return ut({},{gruppeanalyse:d.results});
+ if(d?.app==="kulebane"&&d.S?.p)return ut({kbS:d.S,"felles.vapen":vapen||[]});
+ if(Array.isArray(d?.skytelogg))return ut({stS:d.skytelogg,"felles.vapen":vapen||[]});
+ if(Array.isArray(d?.profiles)&&Array.isArray(d.entries))return ut({"felles.vapen":vapen||d.profiles.map(p=>({id:p.id,navn:p.name,cal:p.cal})),"ll.krutt":d.krutt},{ladelogg:{profiles:d.profiles,entries:d.entries,teller:d.teller}});
+ return d}
+
+async function gjenopprett(fil){
+ const d=fraEldre(fil);
+ if(d?.app!=="jaktappene"||!d.data)throw new Error("Dette er ikke en sikkerhetskopi fra Jaktsekken.");
  let n=0;const liste=(g,ny)=>{const[l,a]=flettListe(g||[],ny);n+=a;return l};
  for(const k of LISTER)if(d.data[k])skriv(k,liste(les(k),d.data[k]));
  const kb=d.data.kbS;if(kb?.p){const g=les("kbS");if(!g){skriv("kbS",kb);n+=kb.p.length}else{for(const k of["p","r"])g[k]=liste(g[k],kb[k]);g.z={...kb.z,...g.z};skriv("kbS",g)}}
  const j=d.data["jaktlogg.v1"];if(j?.turer){const g=les("jaktlogg.v1")||{turer:[],slettet:{},steder:{},stedSlettet:{}};
-  g.turer=liste(g.turer,j.turer);for(const t of j.turer)if(g.slettet)delete g.slettet[t.id];
+  /* eldre filer kan mangle felt som Jaktloggen regner med */
+  const tom=Object.fromEntries(["dato","tid","fra","til","type","hund","terreng","post","vaer","sett","skutt","skudd","vaapen","merk"].map(k=>[k,""]));
+  g.turer=liste(g.turer,j.turer.map(t=>({...tom,obs:[],felt:[],endret:0,...t})));for(const t of j.turer)if(g.slettet)delete g.slettet[t.id];
   g.steder={...j.steder,...g.steder};for(const s in j.steder||{})if(g.stedSlettet)delete g.stedSlettet[s];
   g.sjekk={...j.sjekk,...g.sjekk};skriv("jaktlogg.v1",g)}
  const ll=d.ladelogg;if(ll?.entries){const g=await idb("ladelogg","readonly",o=>o.get("state"));let ny=ll;
