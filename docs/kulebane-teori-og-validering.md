@@ -14,6 +14,8 @@ Mot Barnes’ katalog (135 ladninger, uten korreksjon) er medianavviket i fall 0
 
 Mot Hornadys tabell (268 ladninger, uten korreksjon) er medianavviket i fall 0,3 cm ved 300 m for ladninger over 550 m/s.
 
+Mot Federals katalog (154 ladninger, uten korreksjon) er medianavviket i fall 0,1 cm ved 300 yd (274 m).
+
 Valideringen gjelder samsvar med produsentenes beregninger. Modellen er ikke validert mot egne skyteforsøk.
 
 ## Teoretisk grunnlag
@@ -238,6 +240,18 @@ Fallet ved 300 m avviker under 2 cm for alle unntatt nr. 21581, der katalogtalle
 
 Under ca. 400 m/s beholder Kulebane mer fart og gir mindre fall enn Hornady. Det gjelder særlig .17 HMR, .22 WMR, .218 Bee og underlydspatroner; .300 Blackout 208 gr skiller 13 cm ved 200 m. .22 LR stemmer. Årsaken er ikke avklart. Over 1150 m/s skiller hastigheten opptil 30 m/s, men fallet under 2 cm.
 
+### Federals ammunisjonskatalog
+
+154 riflelaster fra Federals katalog for 2026 \[16\] er regnet med oppgitt G1 BC og v₀, uten korreksjon. Sikte 1,5″, sidevind 10 mph, 59 °F og 29,53 inHg, slik katalogen oppgir; tørr luft er forutsatt.
+
+| Hold | Fall, median / 90 % innenfor (cm) |
+| --- | --- |
+| 200 yd (183 m), innskutt 100 yd | 0,07 / 0,19 |
+| 300 yd (274 m), innskutt 100 yd | 0,10 / 0,24 |
+| 500 yd (457 m), innskutt 200 yd | 0,23 / 0,93 |
+
+Medianavviket ved 500 yd er 0,8 m/s i hastighet og 0,3 cm i sidevindavdrift. For de 60 ladningene med oppgitt G7 er fallet tilsvarende, mens hastigheten skiller 3,5 m/s (median). .45-70 300 gr skiller tydelig (18 cm ved 300 yd); årsaken er ikke avklart. Ladninger uten oppgitt BC er ikke sammenlignet.
+
 ### Korreksjonsfaktorer
 
 | Kule | f i biblioteket | Grunnlag |
@@ -286,5 +300,6 @@ Neste steg er skyting: mål v₀ med kronograf og treffpunkt ved lengste aktuell
 13. [Hornady 6mm 109 gr ELD-M, produktdata (G7 og lengde)](https://www.gaprecision.net/hornady-6mm-109-gr-eld-m-bullets.html), GA Precision.
 14. Barnes. *Centerfire Rifle Ballistics*, metrisk katalogtabell (PDF). Innhentet av forfatteren.
 15. Hornady. *Metric Ballistics Chart 2022* (PDF). Innhentet av forfatteren.
+16. Federal. *2026 Federal Catalog* (PDF). Innhentet av forfatteren.
 
 Bøkene \[1\] og \[2\] er ikke lest i forbindelse med denne rapporten. Formlene for spinndrift og hopp er gjengitt slik de står i koden, og samsvarer med [uavhengige implementasjoner](https://docs.rs/crate/ballistics-engine/0.31.0/source/src/aerodynamic_jump.rs) som viser til Litz.
