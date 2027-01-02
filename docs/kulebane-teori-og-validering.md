@@ -10,6 +10,8 @@ Mot Lapua-appen er avviket i fall høyst 0,5 cm ut til 600 m for Lapua TRX 120 g
 
 Mot Hornady 4DOF, uten korreksjon, er avviket i fall høyst 1 cm ut til 500 m og 3 cm ved 600 m for Hornady CX 150 gr.
 
+Mot Barnes’ katalog (135 ladninger, uten korreksjon) er medianavviket i fall 0,2 cm ved 300 m.
+
 Valideringen gjelder samsvar med produsentenes beregninger. Modellen er ikke validert mot egne skyteforsøk.
 
 ## Teoretisk grunnlag
@@ -210,6 +212,18 @@ Betingelser: G7 0,295 og kulelengde 1,317″ \[13\], v₀ 820 m/s, sikte 48 mm, 
 
 Fallet avviker under 2 cm ut til 400 m og 6 cm ved 600 m. Hoppet ved 100 m er 0,6 cm i 4DOF og 0,8 cm i Kulebane. Stigningen er tregere enn anbefalt 1:8″ for kulen, og Kulebane beregner S\_g til 1,07.
 
+### Barnes’ ammunisjonskatalog
+
+135 fabrikkladninger fra katalogen \[14\] er regnet med oppgitt G1 BC og v₀, sikte 38 mm og innskyting ved 100 m (to revolverladninger ved 50 m). Katalogen oppgir ikke vær; standardatmosfære (15 °C, 1013,25 hPa, tørr luft) er forutsatt. f = 1. Avvikene gjelder ladningene innskutt ved 100 m.
+
+| Hold (m) | Fall, median / 90 % innenfor (cm) | Hastighet, median / 90 % innenfor (m/s) |
+| --- | --- | --- |
+| 150 | 0,03 / 0,08 | 1,8 / 2,9 |
+| 200 | 0,07 / 0,17 | 2,2 / 3,2 |
+| 300 | 0,21 / 0,49 | 3,2 / 4,1 |
+
+Fallet ved 300 m avviker under 2 cm for alle unntatt nr. 21581, der katalogtallet trolig er feil. Nr. 32161 og 32130 har avvik på ca. 37 m/s i hastighet ved 300 m, men fallet stemmer. For TTSX 130 gr gir f = 1 et fall på 35,6 cm ved 300 m mot katalogens 35,4, og f = 0,90 gir 37,1 cm. Biblioteket beholder 0,90. BC for LRX 139 og 145 gr (7 mm) er rettet til katalogens 0,470 og 0,486. Katalogtallene er nominelle og viser samsvar i beregning, ikke målte treffpunkter.
+
 ### Korreksjonsfaktorer
 
 | Kule | f i biblioteket | Grunnlag |
@@ -256,5 +270,6 @@ Neste steg er skyting: mål v₀ med kronograf og treffpunkt ved lengste aktuell
 11. [Kulelengde for Hornady CX 150 gr](https://xxlreloading.com/bullets/.308-%7C-150gr-hornady-cx), XXL Reloading.
 12. Hornady 4DOF-appen. Skjermbilder innhentet av forfatteren.
 13. [Hornady 6mm 109 gr ELD-M, produktdata (G7 og lengde)](https://www.gaprecision.net/hornady-6mm-109-gr-eld-m-bullets.html), GA Precision.
+14. Barnes. *Centerfire Rifle Ballistics*, metrisk katalogtabell (PDF). Innhentet av forfatteren.
 
 Bøkene \[1\] og \[2\] er ikke lest i forbindelse med denne rapporten. Formlene for spinndrift og hopp er gjengitt slik de står i koden, og samsvarer med [uavhengige implementasjoner](https://docs.rs/crate/ballistics-engine/0.31.0/source/src/aerodynamic_jump.rs) som viser til Litz.
