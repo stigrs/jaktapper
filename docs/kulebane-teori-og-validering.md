@@ -170,6 +170,18 @@ Betingelser: kaliber .308, G1 0,418 \[10\], kulelengde 34,3 mm \[11\], v₀ 820 
 
 Spinndriften er regnet fra siktelinjen ved 100 m. Ingen faktor er tilpasset disse tallene. CX er en homogen kule, så homogene kuler trenger ikke alltid korreksjon.
 
+Med 4 m/s vind fra kl. 3, ellers samme oppsett og innskutt uten vind, er aerodynamisk hopp slått på i Kulebane. Sidekorreksjonen er summen av vindavdrift og spinndrift.
+
+| Hold (m) | Sidekorreksjon 4DOF / Kulebane (cm) | Fall 4DOF / Kulebane (cm) |
+| --- | --- | --- |
+| 200 | 8,6 / 9,0 | 10,3 / 10,5 |
+| 300 | 20,4 / 20,8 | 43,1 / 43,3 |
+| 400 | 38,2 / 38,4 | 101,7 / 101,8 |
+| 500 | 63,1 / 62,7 | 192,5 / 191,9 |
+| 600 | 96,4 / 94,5 | 323,5 / 321,0 |
+
+Uten hopp er fallet i Kulebane 2–7 cm større enn i 4DOF fra 200 til 600 m. Hopp er av som standard.
+
 ### Korreksjonsfaktorer
 
 | Kule | f i biblioteket | Grunnlag |
