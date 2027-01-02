@@ -156,6 +156,20 @@ Betingelser: .308 Win, G1 0,330, v₀ 850 m/s, sikte 46,75 mm, stigning 11″, i
 
 Over 400 m avviker hastigheten økende. Trolig beskriver G1-kurven denne kuleformen dårlig ved lav fart.
 
+### Lapua Scenar 123 gr mot Lapua-appen
+
+Betingelser: 6,5×55, G7 0,263, v₀ 920 m/s, sikte 48 mm, stigning 8,7″, innskutt 100 m ved 12 °C, 1012 hPa, 85 %. Skuddforhold −2 °C, 968 hPa, 95 % \[7\]. Vind: 4 m/s fra kl. 3, regnet som innskutt i samme vind. f = 1. Uten kulelengde beregner Kulebane ikke spinndrift.
+
+| Hold (m) | Fall app / Kulebane (cm) | Hastighet app / Kulebane (m/s) | Vind app / Kulebane (cm) |
+| --- | --- | --- | --- |
+| 200 | 8,5 / 8,5 | 803 / 800 | 3,0 / 3,2 |
+| 300 | 32,3 / 32,4 | 746 / 744 | 9,4 / 10,1 |
+| 400 | 73,7 / 74,0 | 691 / 689 | 19,6 / 21,0 |
+| 500 | 135,7 / 136,3 | 639 / 637 | 34,0 / 36,4 |
+| 600 | 221,8 / 222,9 | 589 / 588 | 53,2 / 56,7 |
+
+Fallet stemmer godt. Vindavdriften er ca. 7 % større i Kulebane enn i appen. Utgangshastigheten er høy for patronen og bør kontrolleres før tallene brukes i praksis.
+
 ### Hornady CX 150 gr mot 4DOF
 
 Betingelser: kaliber .308, G1 0,418 \[10\], kulelengde 34,3 mm \[11\], v₀ 820 m/s, sikte 48 mm, stigning 8,7″, innskutt 100 m. Skuddforhold 10 °C, 989,48 hPa, 50 %, uten vind; samme vær er forutsatt ved innskyting. f = 1. 4DOF-tallene er fra Hornadys app \[12\].
