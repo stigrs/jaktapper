@@ -118,7 +118,7 @@ async function synkEn(t,k,a){
   return true;
 }
 function planlegg(ms=1500){clearTimeout(timer);timer=setTimeout(synk,ms)}
-function endret(){if(!a||!konto())return;for(const samling of [...ekstra,a])merk(samling);planlegg()}
+function endret(){skriv("felles.kopi.endret",Date.now());if(!a||!konto())return;for(const samling of [...ekstra,a])merk(samling);planlegg()}
 
 const REGLER=uid=>`rules_version = '2';
 service cloud.firestore {

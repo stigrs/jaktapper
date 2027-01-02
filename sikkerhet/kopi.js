@@ -62,10 +62,15 @@ $("alle").onclick=async()=>{
  for(const[mappe,navn]of APPER){st("Synkroniserer "+navn+" …");if(!await synkApp(mappe))feil.push(navn)}
  st(feil.length?"Ikke synkronisert: "+feil.join(", ")+". Åpne appen og se feilmeldingen.":"Alle appene er synkronisert.");$("alle").disabled=false};
 
+/* når siste kopi ble tatt på denne enheten. Forsiden minner om ny etter 30 dager med endringer */
+const visSist=()=>{const t=les("felles.kopi.sist");$("ksist").textContent=t?"Siste kopi fra denne enheten: "+new Date(t).toLocaleDateString("nb",{day:"numeric",month:"long",year:"numeric"}):""};
+const tatt=t=>{skriv("felles.kopi.sist",t);visSist()};
+visSist();
 $("kopi").onclick=async()=>{try{
+ const start=Date.now();
  const navn="jaktsekken-"+new Date().toLocaleDateString("sv")+".json",fil=new File([JSON.stringify(await lag())],navn,{type:"application/json"});
- if(navigator.canShare?.({files:[fil]})){try{await navigator.share({files:[fil]});return}catch(e){if(e.name==="AbortError")return}}
- const a=document.createElement("a");a.href=URL.createObjectURL(fil);a.download=navn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ if(navigator.canShare?.({files:[fil]})){try{await navigator.share({files:[fil]});tatt(start);return}catch(e){if(e.name==="AbortError")return}}
+ const a=document.createElement("a");a.href=URL.createObjectURL(fil);a.download=navn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);tatt(start)
 }catch(e){$("kstat").textContent="Kunne ikke lage sikkerhetskopi."}};
 $("hent").onchange=async e=>{const fil=e.target.files[0];if(!fil)return;e.target.value="";
  try{const n=await gjenopprett(JSON.parse(await fil.text()));Sky.endret();$("kstat").textContent="Hentet "+n+" oppføringer som manglet. Trykk «Synkroniser alle appene»."}

@@ -7,8 +7,10 @@
 h1{display:flex;align-items:center;gap:10px}h1 img{width:44px;height:44px;border-radius:10px}
 .rad{display:flex;align-items:center;gap:12px;margin-top:22px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--fg);text-decoration:none;font-weight:600}
  .rad+.rad{margin-top:10px}.rad img{width:40px;height:40px;border-radius:10px}
-.rad i{display:flex;flex:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#1f2b1c}.rad svg{width:26px;height:26px;fill:none;stroke:#e8ecdf;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.rad::after{content:"›";margin-left:auto;color:var(--dim);font-size:22px}</style></head>
-<body><h1><img src="icon.png" alt="">Jaktsekken</h1><div class="fliser">
+.rad i{display:flex;flex:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#1f2b1c}.rad svg{width:26px;height:26px;fill:none;stroke:#e8ecdf;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#paaminn{margin:0 0 12px;border-color:var(--acc);color:var(--acc)}#paaminn[hidden]{display:none}.rad::after{content:"›";margin-left:auto;color:var(--dim);font-size:22px}</style></head>
+<body><h1><img src="icon.png" alt="">Jaktsekken</h1>
+<a class="rad" id="paaminn" href="sikkerhet/" hidden><span></span></a>
+<div class="fliser">
 <a href="jaktlogg/"><img src="jaktlogg/icon.png" alt="">Jaktlogg</a><a href="skytelogg/"><img src="skytelogg/icon.png" alt="">Skytelogg</a>
 <a href="kulebane/"><img src="kulebane/ikon-180.png" alt="">Kulebane</a><a href="ladelogg/"><img src="ladelogg/icon.png" alt="">Ladelogg</a>
 <a href="gruppeanalyse/"><img src="gruppeanalyse/apple-touch-icon.png" alt="">Gruppeanalyse</a>
@@ -16,4 +18,11 @@ h1{display:flex;align-items:center;gap:10px}h1 img{width:44px;height:44px;border
 </div>
 <a class="rad" href="verktoy/"><img src="verktoy/icon.png" alt=""><span>Verktøy</span></a>
 <a class="rad" href="sikkerhet/"><i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 24a6 6 0 0 1 0-12 8 8 0 0 1 15-1 6.5 6.5 0 0 1 0 13z"/><path d="M12 18l3 3 5-6"/></svg></i><span>Sikkerhetskopi og sky</span></a>
+<script>
+/* påminnelse: data er endret siden siste kopi, og kopien er over 30 dager gammel eller mangler */
+const paaminn=()=>{const t=k=>+localStorage.getItem("felles.kopi."+k)||0,e=document.getElementById("paaminn"),sist=t("sist");
+ e.hidden=!(t("endret")>sist&&Date.now()-sist>30*864e5);
+ e.firstChild.textContent=sist?"Over 30 dager siden sist sikkerhetskopi. Ta en ny.":"Du har ingen sikkerhetskopi. Ta en nå."};
+addEventListener("pageshow",paaminn);
+</script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");navigator.storage?.persist?.()</script></body></html>

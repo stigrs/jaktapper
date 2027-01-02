@@ -348,7 +348,7 @@ def test_skuddplass_og_bilde_synkes(v):
 def test_startside_og_vapenskap(v):
     g = v.enhet()
     g.goto(v.url)
-    assert g.locator(".fliser a").count() == 6 and g.locator("a.rad[href='sikkerhet/']").count() == 1
+    assert g.locator(".fliser a").count() == 6 and g.locator("a.rad[href='sikkerhet/']:not(#paaminn)").count() == 1
     g.screenshot(path="/tmp/rv/start.png")
     g.click("a[href='vapenskap/']")
     g.wait_for_timeout(800)
@@ -484,6 +484,35 @@ def test_fjerne_fra_vaapenskapet_beholder_loggene(v):
     a.click("[data-vis='Lapua TRX']")
     assert a.locator("[data-fjern=r1]").count() == 1
     assert a.evaluate("Ammo.fjernede().length") == 0
+
+
+def test_paaminnelse_om_sikkerhetskopi(v):
+    g = v.enhet()
+    v.aapne(g, "")
+    vis = lambda: g.locator("#paaminn").is_visible()
+    sett = lambda endret, sist: (g.evaluate("([e,s])=>{localStorage.setItem('felles.kopi.endret',e);localStorage.setItem('felles.kopi.sist',s)}", [endret, sist]), g.reload())
+    naa = g.evaluate("Date.now()")
+    dag = 86400000
+    assert not vis(), "ingen påminnelse uten endringer"
+    sett(naa, 0)
+    assert vis()
+    sett(naa, naa - 10 * dag)
+    assert not vis()
+    sett(naa - 50 * dag, naa - 40 * dag)
+    assert not vis(), "ingenting endret siden kopien"
+    sett(naa, naa - 40 * dag)
+    assert vis()
+    g.screenshot(path="/tmp/rv/paaminn.png")
+    v.aapne(g, "sikkerhet")
+    g.evaluate("navigator.canShare=undefined")
+    with g.expect_download():
+        g.click("#kopi")
+    assert "Siste kopi" in g.inner_text("#ksist")
+    v.aapne(g, "")
+    assert not vis()
+    v.aapne(g, "verktoy")
+    g.evaluate("localStorage.removeItem('felles.kopi.endret');localStorage.removeItem('felles.sky');Sky.endret()")
+    assert g.evaluate("!!localStorage.getItem('felles.kopi.endret')"), "merkes også uten skylagring"
 
 
 def test_eldre_sikkerhetskopier_hentes_paa_fellessiden(v):
