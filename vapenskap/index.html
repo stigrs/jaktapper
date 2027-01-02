@@ -1,0 +1,44 @@
+<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1f2b1c">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>Våpenskap</title><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../felles/mal.css">
+<style>body{max-width:520px;margin:auto;padding:env(safe-area-inset-top,0px) 12px 24px}h2{font-size:18px;margin:18px 0 6px}
+.kort{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.kort small,.mu{display:block;color:var(--dim);font-size:13px}.kort button,.knapp{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:600 15px -apple-system,system-ui,sans-serif}
+.knapp{display:block;width:100%}.meny .kort{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:10px 0}
+form label{display:block;margin:10px 0 0;font-size:14px}form input,form select{width:100%;box-sizing:border-box;font-size:16px;border:1px solid var(--line);padding:8px}form button{margin-top:12px}</style></head>
+<body><h1>Våpenskap</h1><main id="m"></main>
+<script src="../felles/hjem.js"></script><script src="../felles/sky.js"></script><script src="../felles/vapen.js"></script><script src="../felles/ammo.js"></script>
+<script>
+"use strict";
+const m=document.getElementById("m"),aapne=new Set();
+const h=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const les=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const ladelogg=()=>new Promise(ok=>{const q=indexedDB.open("ladelogg",1);q.onupgradeneeded=()=>q.result.createObjectStore("s");q.onerror=()=>ok(null);
+ q.onsuccess=()=>{const d=q.result;try{const r=d.transaction("s").objectStore("s").get("state");r.onsuccess=()=>{d.close();ok(r.result)}}catch(e){d.close();ok(null)}}});
+let lader=[];
+function ammunisjon(){
+ const kal=new Map,rad=(cal,navn)=>{cal=Vapen.kal(cal)||"Uten kaliber";if(!kal.has(cal))kal.set(cal,new Map);const l=kal.get(cal);if(!l.has(navn))l.set(navn,{navn,fra:new Set,skudd:0});return l.get(navn)};
+ for(const a of Ammo.alle()){const r=rad(a.cal,a.navn);r.id=a.id;if(a.lot)r.fra.add("Lot "+a.lot)}
+ for(const p of les("kbS",{}).p||[])if(p.name&&!/^Patron \d+$/.test(p.name))rad(p.cal,p.name).fra.add("Kulebane");
+ for(const e of lader){const navn=[e.nr&&"Lot "+e.nr,e.ku_prod,e.ku_type,e.ku_vekt,e.kr_ladn&&"· "+e.kr_ladn,e.kr_type].filter(Boolean).join(" ");if(navn)rad(e.ku_kal,navn).fra.add("Ladelogg")}
+ for(const s of les("stS",[]))if(s.type==="okt"&&s.ammo){const r=rad(Vapen.finn(s.vapen)?.cal,s.ammo);r.skudd+=+s.skudd||0;r.fra.add("Skytelogg")}
+ return [...kal].sort((a,b)=>a[0].localeCompare(b[0],"nb"))}
+function tegn(){
+ if(m.contains(document.activeElement)&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName))return;
+ const skudd=id=>les("stS",[]).filter(s=>s.vapen===id&&(s.type==="okt"||s.type==="start")).reduce((n,s)=>n+(+s.skudd||0),0);
+ const vapen=Vapen.alle().sort((a,b)=>(a.navn||"").localeCompare(b.navn||"","nb"));
+ m.innerHTML=`<h2>Våpen</h2>${vapen.map(w=>`<div class="kort"><div><b>${h(w.navn)}</b><small>${h([w.cal,skudd(w.id)&&skudd(w.id)+" skudd"].filter(Boolean).join(" · "))}</small></div><button data-endre="${h(w.id)}">Endre</button></div>`).join("")||'<p class="mu">Ingen våpen ennå.</p>'}
+ <button class="knapp" data-nytt>Nytt våpen</button>
+ <h2>Ammunisjon</h2>${ammunisjon().map(([cal,l])=>`<details class="meny" data-cal="${h(cal)}"${aapne.has(cal)?" open":""}><summary><span>${h(cal)} <small class="mu">${l.size} ${l.size===1?"type":"typer"}</small></span></summary><div>${[...l.values()].map(r=>`<div class="kort"><div><b>${h(r.navn)}</b><small>${h([...r.fra,r.skudd&&r.skudd+" skudd"].filter(Boolean).join(" · "))}</small></div>${r.id?`<button data-slett="${r.id}">Fjern</button>`:""}</div>`).join("")}</div></details>`).join("")||'<p class="mu">Ingen ammunisjon ennå.</p>'}
+ <details class="meny" data-cal="+"${aapne.has("+")?" open":""}><summary>Legg til ammunisjon</summary><div><form id="ny"><label>Navn<input name="navn" required autocomplete="off"></label><label>Kaliber<select name="cal" required><option value="">Velg kaliber</option>${[...new Set([...vapen.map(w=>w.cal),...Vapen.CALS,"12/70","12/76","20/76"].filter(Boolean))].map(c=>`<option>${h(c)}</option>`).join("")}</select></label><label>Lot (valgfritt)<input name="lot" autocomplete="off"></label><button class="knapp">Legg til</button></form></div></details>`}
+m.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if("nytt" in d)Vapen.dialog({},tegn);
+ if(d.endre)Vapen.dialog(Vapen.finn(d.endre),tegn);
+ if(d.slett&&confirm("Fjerne ammunisjonen fra våpenskapet?")){Ammo.slett(d.slett);tegn()}});
+m.addEventListener("submit",e=>{e.preventDefault();const f=e.target.elements;Ammo.leggTil({navn:f.navn.value.trim(),cal:f.cal.value,lot:f.lot.value.trim()});aapne.delete("+");aapne.add(f.cal.value);document.activeElement.blur();tegn()});
+m.addEventListener("toggle",e=>{const c=e.target.dataset?.cal;if(c)e.target.open?aapne.add(c):aapne.delete(c)},true);
+Ammo.vedEndring(tegn);Vapen.vedEndring(tegn);
+Sky.start(Ammo.adapter);
+tegn();ladelogg().then(s=>{lader=s?.entries||[];tegn()});
+if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("../sw.js");
+</script></body></html>

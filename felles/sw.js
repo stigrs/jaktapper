@@ -1,6 +1,7 @@
 // Felles service worker: hent fra nett når det går (maks 3 s), ellers fra lageret.
 // Hver app setter APP og FILER før den laster denne.
-const C="jakt-"+APP,ALLE=["./","index.html",...FILER,"../felles/mal.css","../felles/sky.js","../felles/vapen.js"];
+const B=typeof BASE==="string"?BASE:"../";
+const C="jakt-"+APP,ALLE=["./","index.html",...FILER,...["mal.css","sky.js","vapen.js","hjem.js","ammo.js"].map(f=>B+"felles/"+f)];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.allSettled(ALLE.map(f=>c.add(new Request(f,{cache:"reload"}))))))});
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch",e=>{const q=e.request;

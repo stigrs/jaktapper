@@ -359,7 +359,7 @@ bildeKlar.then(()=>{if(visning==="logg")logg()});
 navigator.storage?.persist?.();
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 </script>
-<script src="../felles/sky.js"></script>
+<script src="../felles/hjem.js"></script><script src="../felles/sky.js"></script>
 <script>
 "use strict";
 try{const g=localStorage.getItem("jaktlogg.sky");if(g){if(!localStorage.getItem("felles.sky"))localStorage.setItem("felles.sky",g);localStorage.removeItem("jaktlogg.sky")}}catch(e){}

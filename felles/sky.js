@@ -2,7 +2,7 @@
 window.Sky=(()=>{
 "use strict";
 const NOKKEL="felles.sky",DEL=300000;
-const ekstra=[];let a=null,status="",synker=false,igjen=false,timer,boks=null;
+const ekstra=[];let runder=0,a=null,status="",synker=false,igjen=false,timer,boks=null;
 const les=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const skriv=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const konto=()=>les(NOKKEL);
@@ -77,7 +77,7 @@ async function synk(){
   const nk=konto();if(nk){nk.sist=Date.now();skriv(NOKKEL,nk)}
   sett("Synkronisert "+new Date().toLocaleString("nb",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}));
  }catch(e){sett(navigator.onLine===false||e instanceof TypeError?"Ikke synkronisert: ingen nettforbindelse.":"Ikke synkronisert: "+e.message)}
- finally{synker=false;if(igjen){igjen=false;planlegg(200)}}
+ finally{runder++;synker=false;if(igjen){igjen=false;planlegg(200)}}
 }
 async function synkEn(t,k,a){
   if(a.flytt)await a.flytt(k.uid,sti=>kall(t,rot(k)+sti));
@@ -166,5 +166,5 @@ function start(adapter){
 async function hentSamling(app,cache={}){const k=konto();if(!k)return null;const t=await token(k),x={app},ut={};
  for(const[id,r]of await liste(t,k,x))if(!r.s)ut[id]=cache[id]&&cache[id].h===r.h?cache[id]:{h:r.h,v:await hentVerdi(t,k,id,r,x)};
  return ut}
-return{start,synk,endret,tegn,hentSamling,slettet,ogsaa:x=>ekstra.push(x)};
+return{start,synk,endret,tegn,hentSamling,slettet,runder:()=>runder,ledig:()=>!synker&&!igjen,status:()=>status,ogsaa:x=>ekstra.push(x)};
 })();

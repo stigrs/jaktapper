@@ -305,6 +305,68 @@ def test_skuddplass_og_bilde_synkes(v):
     assert a.evaluate("bilder.size") == 0
 
 
+def test_startside_og_vapenskap(v):
+    g = v.enhet()
+    g.goto(v.url)
+    assert g.locator(".fliser a").count() == 7
+    g.screenshot(path="/tmp/rv/start.png")
+    g.click("a[href='vapenskap/']")
+    g.wait_for_timeout(800)
+    g.click("[data-nytt]")
+    g.fill("dialog [name=navn]", "Testrifle")
+    g.select_option("dialog [name=cal]", "6,5x55")
+    g.click("dialog .pri")
+    g.click("summary:has-text('Legg til ammunisjon')")
+    g.fill("#ny [name=navn]", "Testpatron")
+    g.select_option("#ny [name=cal]", "6,5x55")
+    g.click("#ny button")
+    assert "Testpatron" in g.inner_text("#m")
+    assert g.evaluate("document.documentElement.scrollWidth") <= 390
+    g.screenshot(path="/tmp/rv/vapenskap.png", full_page=True)
+    g.click("a.hjem")
+    g.click("a[href='skytelogg/']")
+    g.wait_for_timeout(800)
+    g.click("[data-a=ny]")
+    assert "Testpatron" in g.locator("[name=ammo] option").all_inner_texts()
+
+
+def test_felles_sikkerhetskopi(v):
+    a = v.enhet()
+    v.aapne(a, "skytelogg")
+    hent_inn(a, skytefil())
+    v.aapne(a, "ladelogg")
+    a.click("[data-a=new]")
+    a.click("[data-a=save]")
+    a.wait_for_timeout(1500)
+    v.aapne(a, "sikkerhet")
+    kopi = a.evaluate("lag()")
+    assert len(kopi["data"]["stS"]) == 2 and len(kopi["ladelogg"]["entries"]) == 1
+    b = v.b.new_context(service_workers="block", viewport={"width": 390, "height": 844})
+    v.ctx.append(b)
+    g = b.new_page()
+    g.on("pageerror", lambda e: v.feil.append(str(e)))
+    v.aapne(g, "sikkerhet")
+    g.screenshot(path="/tmp/rv/sikkerhet.png", full_page=True)
+    assert g.evaluate("d=>gjenopprett(d)", kopi) >= 3
+    assert g.evaluate("d=>gjenopprett(d)", kopi) == 0, "ingenting legges til to ganger"
+    v.aapne(g, "skytelogg")
+    assert len(g.evaluate("JSON.parse(localStorage.getItem('stS'))")) == 2
+    v.aapne(g, "ladelogg")
+    assert g.locator("[data-a=edit]").count() >= 1
+
+
+def test_synkroniser_alle(v):
+    a, b = v.enhet(), v.enhet()
+    v.aapne(a, "skytelogg")
+    hent_inn(a, skytefil())
+    v.synk(a)
+    v.aapne(b, "sikkerhet")
+    b.click("#alle")
+    b.wait_for_function("document.getElementById('astat').textContent.startsWith('Alle')||document.getElementById('astat').textContent.startsWith('Ikke')", timeout=90000)
+    assert b.inner_text("#astat").startswith("Alle"), b.inner_text("#astat")
+    assert len(b.evaluate("JSON.parse(localStorage.getItem('stS'))")) == 2
+
+
 if __name__ == "__main__":
     server, url = start_server()
     brutt = 0

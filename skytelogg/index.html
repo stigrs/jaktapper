@@ -24,7 +24,7 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;padding-bottom:env(safe-
 <link rel="stylesheet" href="../felles/mal.css"></head><body>
 <h1><img src="icon.png" alt="">Skytelogg</h1><main id="m"></main>
 <nav id="nav"><button data-tab="logg">Logg</button><button data-tab="vedl">Vedlikehold</button><button data-tab="vapen">Våpen</button><button data-tab="oppsett">Innstillinger</button></nav>
-<script src="../felles/sky.js"></script><script src="../felles/vapen.js"></script>
+<script src="../felles/hjem.js"></script><script src="../felles/sky.js"></script><script src="../felles/vapen.js"></script><script src="../felles/ammo.js"></script>
 <script>
 "use strict";
 const NOKKEL="stS",$=s=>document.querySelector(s);
@@ -67,7 +67,7 @@ function lokalePatroner(){try{return egne(JSON.parse(localStorage.getItem("kbS")
 async function hentPatroner(){try{const sky=await Sky.hentSamling("kulebane",{});if(!sky)return;
  patroner=egne(Object.entries(sky).filter(([id])=>id.startsWith("p:")).map(([,x])=>x.v));localStorage.setItem("st.patroner",JSON.stringify(patroner))}catch(e){}}
 function ammovalg(p){const cal=Vapen.finn(p.vapen)?.cal;
- const navn=[...new Set([...mine("okt",p.vapen).map(x=>x.ammo),...[...patroner,...lokalePatroner()].filter(x=>x.cal===cal).map(x=>x.name),p.ammo==="*"?"":p.ammo].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"nb"));
+ const navn=[...new Set([...mine("okt",p.vapen).map(x=>x.ammo),...[...patroner,...lokalePatroner()].filter(x=>x.cal===cal).map(x=>x.name),...Ammo.alle().filter(x=>x.cal===cal).map(x=>x.navn),p.ammo==="*"?"":p.ammo].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"nb"));
  return `<label>Ammunisjon<select name="ammo"><option value="">Velg ammunisjon</option>${navn.map(n=>`<option${n===p.ammo?" selected":""}>${esc(n)}</option>`).join("")}<option value="*"${p.ammo==="*"?" selected":""}>Annen …</option></select></label>
  <div id="nyammo"${p.ammo==="*"?"":" hidden"}><label>Navn på ammunisjonen<input name="ammony" value="${esc(p.ammony)}" autocomplete="off"></label></div>`}
 const sisteAkt=v=>mine("okt",v)[0]?.akt||"";
@@ -190,6 +190,7 @@ async function hent(fil){
 les();
 Vapen.vedEndring(()=>{if(!red)tegn()});
 addEventListener("storage",e=>{if(e.key===NOKKEL||e.key==="felles.vapen"){les();if(!red)tegn()}});
+Sky.ogsaa(Ammo.adapter);
 Sky.start({app:"skytelogg",klar:()=>!lesefeil,tid:p=>p.endret||0,
  hent:()=>{les();return new Map(S.map(p=>[p.id,p]))},
  bruk(ny,slett){les();if(lesefeil)throw new Error("Kunne ikke lese loggen.");const bort=new Set([...slett,...ny.keys()]),gml=S;

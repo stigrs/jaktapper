@@ -1,0 +1,15 @@
+<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1f2b1c">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>Sikkerhetskopi og sky</title><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../felles/mal.css">
+<style>body{max-width:520px;margin:auto;padding:env(safe-area-inset-top,0px) 12px 24px}h2{font-size:18px;margin:18px 0 6px}.mu{color:var(--dim);font-size:14px}
+.knapp{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:10px 0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:600 16px -apple-system,system-ui,sans-serif}.knapp.pri{background:var(--acc);border-color:var(--acc);color:var(--card)}
+.sky h2{display:none}iframe{position:fixed;left:-2000px;top:0;width:390px;height:800px;visibility:hidden}</style></head>
+<body><h1>Sikkerhetskopi og sky</h1>
+<h2>Skylagring</h2><div id="skyboks"></div>
+<button class="knapp" id="alle">Synkroniser alle appene</button><p class="mu" id="astat" role="status"></p>
+<h2>Sikkerhetskopi</h2><p class="mu">Én fil med data fra alle appene på denne enheten. Lagre den i Filer eller iCloud Drive.</p>
+<button class="knapp pri" id="kopi">Ta sikkerhetskopi</button>
+<label class="knapp">Hent fra sikkerhetskopi<input type="file" id="hent" accept=".json,application/json" hidden></label>
+<p class="mu">Henting legger til det som mangler. Ingenting slettes eller overskrives.</p><p class="mu" id="kstat" role="status"></p>
+<script src="../felles/hjem.js"></script><script src="../felles/sky.js"></script><script src="../felles/vapen.js"></script><script src="../felles/ammo.js"></script><script src="kopi.js"></script>
+</body></html>
