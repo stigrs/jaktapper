@@ -411,6 +411,41 @@ def test_ladning_i_vaapenskapet_brukes_i_kulebane_og_jaktlogg(v):
     assert b.evaluate("Ammo.alle().length") == 0
 
 
+def test_fjerne_fra_vaapenskapet_beholder_loggene(v):
+    a = v.enhet()
+    v.aapne(a, "vapenskap")
+    a.evaluate("""()=>{Vapen.leggTil({id:'r1',navn:'Sauer',cal:'6,5x55',endret:1});Vapen.leggTil({id:'h1',navn:'Khan',cal:'12/76',endret:1});
+      localStorage.setItem('stS',JSON.stringify([{id:'s1',dato:'2026-12-01',vapen:'r1',type:'okt',skudd:'10',ammo:'Lapua TRX',endret:1}]))}""")
+    a.reload()
+    a.wait_for_timeout(800)
+    a.click("summary:has-text('Legg til ammunisjon')")
+    a.fill("#ny [name=navn]", "Hagle US5")
+    a.select_option("#ny [name=cal]", "12/70")
+    a.click("#ny button")
+    a.wait_for_timeout(300)
+    # fjern ammunisjon fra loggen og et våpen: skyteloggen er urørt
+    a.click("summary:has-text('6,5x55')")
+    a.click("[data-skjul='Lapua TRX']")
+    assert a.locator("[data-skjul='Lapua TRX']").count() == 0
+    a.click("[data-fjern=r1]")
+    assert a.locator("[data-fjern=r1]").count() == 0
+    assert a.evaluate("JSON.parse(localStorage.getItem('stS'))[0].ammo") == "Lapua TRX"
+    a.screenshot(path="/tmp/rv/vapenskap-fjern.png", full_page=True)
+    v.aapne(a, "skytelogg")
+    assert "Lapua TRX" in a.locator("body").text_content()
+    assert a.evaluate("Ammo.alle().map(x=>x.navn)") == ["Hagle US5"]
+    # haglepatroner vises ikke i Kulebane, selv uten valgt riflekaliber
+    v.aapne(a, "kulebane")
+    assert a.locator("#skap option", has_text="Hagle").count() == 0
+    # legg tilbake
+    v.aapne(a, "vapenskap")
+    a.click("summary:has-text('Fjernet')")
+    a.click("[data-vtilbake=r1]")
+    a.click("[data-vis='Lapua TRX']")
+    assert a.locator("[data-fjern=r1]").count() == 1
+    assert a.evaluate("Ammo.fjernede().length") == 0
+
+
 if __name__ == "__main__":
     server, url = start_server()
     brutt = 0

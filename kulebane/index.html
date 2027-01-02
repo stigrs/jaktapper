@@ -446,7 +446,7 @@ $("vkort").onclick=()=>{const o=cur("r");if(!Vapen.finn(o.id))Vapen.leggTil({...
 tilRegister();fraRegister();
 load();
 /* ammunisjon fra våpenskapet blir en egen patron, så innskytingen til de andre ikke røres */
-function skapValg(){const rc=cur("r").cal,l=Ammo.alle().filter(a=>!rc||Vapen.kal(a.cal)===rc),e=$("skap");
+function skapValg(){const rc=cur("r").cal,l=Ammo.alle().filter(a=>!Vapen.hagle(a)&&(!rc||Vapen.kal(a.cal)===rc)),e=$("skap");
  $("skapw").hidden=!l.length;e.textContent="";e.add(new Option("Velg ammunisjon",""));for(const a of l)e.add(new Option(a.navn,a.id))}
 $("skap").onchange=()=>{const a=Ammo.alle().find(x=>x.id===$("skap").value);if(!a)return;
  const har=S.p.find(p=>p.t?.ammo===a.id);

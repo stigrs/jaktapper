@@ -48,7 +48,7 @@ function endre(fn){les();if(lesefeil){tegn();return false}const ny=fn(S);try{loc
 /* slettede og ukjente våpen vises så lenge de har oppføringer */
 function vapenliste(){const med=new Set(S.map(p=>p.vapen)),reg=Vapen.alle(true),kjent=new Set(reg.map(w=>w.id));
  return [...reg.filter(w=>!w.slettet||med.has(w.id)),...[...med].filter(id=>!kjent.has(id)).map(id=>({id,navn:"Ukjent våpen"}))]}
-const merkelapp=w=>(w.navn||"Uten navn")+(w.slettet?" (slettet)":"");
+const merkelapp=w=>(w.navn||"Uten navn")+(w.slettet?" (fjernet)":"");
 const valgVapen=()=>{const a=vapenliste();if(!a.some(w=>w.id===vid)){const s=[...S].sort((x,y)=>y.dato.localeCompare(x.dato)).find(p=>(p.type==="okt"||p.type==="vedl")&&a.some(w=>w.id===p.vapen&&!w.slettet));vid=s?s.vapen:a[0]?.id||""}return vid};
 const mine=(type,v=vid)=>S.filter(p=>p.vapen===v&&p.type===type).sort((a,b)=>b.dato.localeCompare(a.dato)||b.endret-a.endret);
 const sum=a=>a.reduce((n,p)=>n+ +p.skudd,0);
@@ -66,8 +66,10 @@ const egne=l=>(l||[]).filter(p=>p&&p.name&&!/^Patron \d+$/.test(p.name)).map(p=>
 function lokalePatroner(){try{return egne(JSON.parse(localStorage.getItem("kbS")).p)}catch(e){return[]}}
 async function hentPatroner(){try{const sky=await Sky.hentSamling("kulebane",{});if(!sky)return;
  patroner=egne(Object.entries(sky).filter(([id])=>id.startsWith("p:")).map(([,x])=>x.v));localStorage.setItem("st.patroner",JSON.stringify(patroner))}catch(e){}}
-function ammovalg(p){const cal=Vapen.finn(p.vapen)?.cal;
- const navn=[...new Set([...mine("okt",p.vapen).map(x=>x.ammo),...[...patroner,...lokalePatroner()].filter(x=>x.cal===cal).map(x=>x.name),...Ammo.alle().filter(x=>x.cal===cal).map(x=>x.navn),p.ammo==="*"?"":p.ammo].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"nb"));
+/* haglepatroner: samme kaliber, og ikke lengre enn kammeret */
+function passer(patron,vapen){if(!Vapen.hagle({cal:vapen}))return patron===vapen;const[a,al]=String(patron).split("/"),[b,bl]=vapen.split("/");return a===b&&+al<=+bl}
+function ammovalg(p){const cal=Vapen.finn(p.vapen)?.cal,synlig=n=>!Ammo.erSkjult(cal,n);
+ const navn=[...new Set([...mine("okt",p.vapen).map(x=>x.ammo).filter(n=>n&&synlig(n)),...[...patroner,...lokalePatroner()].filter(x=>x.cal===cal&&synlig(x.name)).map(x=>x.name),...Ammo.alle().filter(x=>cal&&passer(x.cal,cal)).map(x=>x.navn),p.ammo==="*"?"":p.ammo].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"nb"));
  return `<label>Ammunisjon<select name="ammo"><option value="">Velg ammunisjon</option>${navn.map(n=>`<option${n===p.ammo?" selected":""}>${esc(n)}</option>`).join("")}<option value="*"${p.ammo==="*"?" selected":""}>Annen …</option></select></label>
  <div id="nyammo"${p.ammo==="*"?"":" hidden"}><label>Navn på ammunisjonen<input name="ammony" value="${esc(p.ammony)}" autocomplete="off"></label></div>`}
 const sisteAkt=v=>mine("okt",v)[0]?.akt||"";
