@@ -196,6 +196,20 @@ Med 4 m/s vind fra kl. 3, ellers samme oppsett og innskutt uten vind, er aerodyn
 
 Uten hopp er fallet i Kulebane 2–7 cm større enn i 4DOF fra 200 til 600 m. Hopp er av som standard.
 
+### Hornady ELD Match 109 gr (6 mm) mot 4DOF
+
+Betingelser: G7 0,295 og kulelengde 1,317″ \[13\], v₀ 820 m/s, sikte 48 mm, stigning 8,7″, innskutt 100 m. Skuddforhold 10 °C, 989,48 hPa, 50 %; samme vær er forutsatt ved innskyting. f = 1. Sidekorreksjon og fall med hopp gjelder 4 m/s vind fra kl. 3, innskutt uten vind \[12\].
+
+| Hold (m) | Fall uten vind 4DOF / Kulebane (cm) | Sidekorreksjon 4DOF / Kulebane (cm) | Fall med vind og hopp 4DOF / Kulebane (cm) |
+| --- | --- | --- | --- |
+| 200 | 11,9 / 11,8 | 6,5 / 6,3 | 10,7 / 10,3 |
+| 300 | 43,0 / 42,6 | 15,1 / 14,3 | 41,2 / 40,2 |
+| 400 | 96,3 / 95,0 | 27,9 / 26,1 | 93,8 / 91,9 |
+| 500 | 175,3 / 172,4 | 45,2 / 42,0 | 172,3 / 168,5 |
+| 600 | 284,5 / 278,5 | 67,7 / 62,5 | 280,8 / 273,9 |
+
+Fallet avviker under 2 cm ut til 400 m og 6 cm ved 600 m. Hoppet ved 100 m er 0,6 cm i 4DOF og 0,8 cm i Kulebane. Stigningen er tregere enn anbefalt 1:8″ for kulen, og Kulebane beregner S\_g til 1,07.
+
 ### Korreksjonsfaktorer
 
 | Kule | f i biblioteket | Grunnlag |
@@ -241,5 +255,6 @@ Neste steg er skyting: mål v₀ med kronograf og treffpunkt ved lengste aktuell
 10. [Produktdata for Hornady 30 Cal .308 150 gr CX (BC)](https://www.grafs.com/catalog/product/productId/99786), Graf & Sons.
 11. [Kulelengde for Hornady CX 150 gr](https://xxlreloading.com/bullets/.308-%7C-150gr-hornady-cx), XXL Reloading.
 12. Hornady 4DOF-appen. Skjermbilder innhentet av forfatteren.
+13. [Hornady 6mm 109 gr ELD-M, produktdata (G7 og lengde)](https://www.gaprecision.net/hornady-6mm-109-gr-eld-m-bullets.html), GA Precision.
 
 Bøkene \[1\] og \[2\] er ikke lest i forbindelse med denne rapporten. Formlene for spinndrift og hopp er gjengitt slik de står i koden, og samsvarer med [uavhengige implementasjoner](https://docs.rs/crate/ballistics-engine/0.31.0/source/src/aerodynamic_jump.rs) som viser til Litz.
