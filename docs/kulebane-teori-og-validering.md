@@ -6,13 +6,15 @@
 
 Kulebane samsvarer godt med produsentenes egne beregninger på jakthold. I fire ammunisjonskataloger og en sammenstilling av Norma-data, regnet med oppgitt BC og uten korreksjon, er medianavviket i fall høyst 0,3 cm ved 300 m.
 
-| Katalog | Ladninger | Medianavvik i fall |
-| --- | --- | --- |
-| Barnes | 135 | 0,2 cm ved 300 m |
-| Hornady (over 550 m/s) | 268 | 0,3 cm ved 300 m |
-| Federal | 154 | 0,1 cm ved 274 m |
-| Lapua | 65 | 0,3 cm ved 300 m |
-| Norma (sammenstilling) | 30 | 0,3 cm ved 300 m |
+| Katalog (fall ved ca. 300 m) | Ladninger | Median (cm) | Middel (cm) | Største (cm) |
+| --- | --- | --- | --- | --- |
+| Barnes | 135 | 0,2 | 0,5 | 23 |
+| Hornady | 268 | 0,3 | 0,6 | 14 |
+| Federal (274 m) | 154 | 0,1 | 0,2 | 17 |
+| Lapua | 65 | 0,3 | 1,3 | 26 |
+| Norma (sammenstilling) | 30 | 0,3 | 0,4 | 1,1 |
+
+Avvikene gjelder ladninger med v₀ minst 550 m/s. De største skyldes enkeltladninger: trolige feil i katalogen (Barnes, Lapua), lette småkaliberkuler (Hornady) og .45-70 (Federal). Uten de trolige feilene er største avvik 1,1 cm for Barnes og 7,4 cm for Lapua.
 
 Dette viser at beregningen er riktig, ikke hvor kulen faktisk treffer. Modellen er ikke validert mot egne skyteforsøk.
 
@@ -40,7 +42,7 @@ Løseren er sammenlignet med en uavhengig tredimensjonal Runge–Kutta-løsning 
 
 ### Ammunisjonskataloger
 
-Alle ladningene er regnet med oppgitt G1 BC og v₀ og f = 1. Tabellen viser median / 90 % innenfor.
+Alle ladningene er regnet med oppgitt G1 BC og v₀ og f = 1. Den første tabellen viser median / 90 % innenfor, den andre middelavvik / største avvik. Tallene gjelder v₀ minst 550 m/s.
 
 | Katalog | Fall ca. 200 m (cm) | Fall ca. 300 m (cm) | Fall lengste hold (cm) |
 | --- | --- | --- | --- |
@@ -50,6 +52,16 @@ Alle ladningene er regnet med oppgitt G1 BC og v₀ og f = 1. Tabellen viser med
 | Lapua \[4\] | 0,1 / 0,9 | 0,3 / 0,9 | 1,7 / 6,7 (600 m) |
 | Norma \[18\] | 0,08 / 0,14 | 0,30 / 0,43 | – |
 
+| Katalog | Fall ca. 200 m (cm) | Fall ca. 300 m (cm) | Fall lengste hold (cm) |
+| --- | --- | --- | --- |
+| Barnes | 0,64 / 64 | 0,49 / 23 | – |
+| Barnes uten to trolige feil | 0,11 / 2,0 | 0,28 / 1,1 | – |
+| Hornady | 0,18 / 11 | 0,58 / 14 | – |
+| Federal | 0,12 / 4,0 | 0,24 / 17 | 0,98 / 83 |
+| Lapua | 0,47 / 5,7 | 1,3 / 26 | 14 / 358 |
+| Lapua uten tre trolige feil | 0,34 / 4,3 | 0,60 / 7,4 | 2,4 / 14 |
+| Norma | 0,10 / 0,3 | 0,36 / 1,1 | – |
+
 Medianavviket i hastighet er ca. 3 m/s ved 300 m for Barnes og Hornady, 0,8 m/s ved 457 m for Federal og 1,6 m/s ved 100 m for Norma. Forutsetninger og enkeltavvik står i vedlegg B.
 
 **Trolige feil i katalogene**
@@ -57,6 +69,7 @@ Medianavviket i hastighet er ca. 3 m/s ved 300 m for Barnes og Hornady, 0,8 m/s 
 | Patron | Hva som skiller seg ut |
 | --- | --- |
 | Barnes nr. 21581 | Fallet ved 300 m |
+| Barnes nr. 32478 | Fallet ved 150 og 200 m har feil fortegn |
 | Barnes nr. 32161 og 32130 | Hastigheten ved 300 m (ca. 37 m/s), mens fallet stemmer |
 | Lapua 6,5×55 MaxRT 144 gr | G1 0,201, trolig 0,670 |
 | Lapua 6,5×55 Scenar 139 gr | G1 0,424, trolig 0,578 |
