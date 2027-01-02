@@ -367,6 +367,50 @@ def test_synkroniser_alle(v):
     assert len(b.evaluate("JSON.parse(localStorage.getItem('stS'))")) == 2
 
 
+def test_ladning_i_vaapenskapet_brukes_i_kulebane_og_jaktlogg(v):
+    a, b = v.enhet(), v.enhet()
+    v.aapne(a, "ladelogg")
+    a.click("[data-a=new]")
+    a.select_option("#kaliber", "6,5x55")
+    a.fill("[data-k=ku_vekt]", "120")
+    a.check("#skap")
+    a.click("[data-a=save]")
+    a.wait_for_timeout(2500)
+    v.synk(a)
+    assert len(v.levende("ammo")) == 1, v.sky.keys()
+    assert "I våpenskapet" in a.locator("#m").text_content()
+    v.aapne(b, "kulebane")
+    v.synk(b)
+    b.click("#tabs [data-t=utstyr]")
+    b.wait_for_timeout(500)
+    navn = b.locator("#skap option").all_inner_texts()[1]
+    assert navn.startswith("Lot "), navn
+    b.select_option("#skap", label=navn)
+    assert b.input_value("#pn_p") == navn and abs(float(b.input_value("#i_m").replace(",", ".")) - 7.8) < .1
+    antall = b.evaluate("JSON.parse(localStorage.getItem('kbS')).p.length")
+    b.select_option("#skap", label=navn)
+    assert b.evaluate("JSON.parse(localStorage.getItem('kbS')).p.length") == antall, "samme ladning lager ikke to patroner"
+    b.locator("#skapw").scroll_into_view_if_needed()
+    b.screenshot(path="/tmp/rv/skap-kulebane.png")
+    v.aapne(b, "jaktlogg")
+    v.synk(b)
+    b.click("nav [data-v=ny]")
+    b.fill("#type", "Post")
+    b.fill("#terreng", "Testskogen")
+    b.select_option("#ammovalg", label=navn)
+    b.click("#sk .prim")
+    b.wait_for_timeout(500)
+    assert b.evaluate("JSON.parse(localStorage.getItem('jaktlogg.v1')).turer[0].ammo") == navn
+    # krysset fjernes: ladningen går ut av våpenskapet, men turen beholder navnet
+    a.click("[data-a=edit] >> nth=0") if a.locator("[data-a=edit] >> nth=0").is_visible() else (a.click("details.gr >> nth=0 >> summary"), a.click("[data-a=edit] >> nth=0"))
+    a.uncheck("#skap")
+    a.click("[data-a=save]")
+    a.wait_for_timeout(2500)
+    v.synk(a)
+    v.synk(b)
+    assert b.evaluate("Ammo.alle().length") == 0
+
+
 if __name__ == "__main__":
     server, url = start_server()
     brutt = 0

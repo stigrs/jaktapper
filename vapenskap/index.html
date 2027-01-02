@@ -13,14 +13,10 @@ form label{display:block;margin:10px 0 0;font-size:14px}form input,form select{w
 const m=document.getElementById("m"),aapne=new Set();
 const h=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const les=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
-const ladelogg=()=>new Promise(ok=>{const q=indexedDB.open("ladelogg",1);q.onupgradeneeded=()=>q.result.createObjectStore("s");q.onerror=()=>ok(null);
- q.onsuccess=()=>{const d=q.result;try{const r=d.transaction("s").objectStore("s").get("state");r.onsuccess=()=>{d.close();ok(r.result)}}catch(e){d.close();ok(null)}}});
-let lader=[];
 function ammunisjon(){
  const kal=new Map,rad=(cal,navn)=>{cal=Vapen.kal(cal)||"Uten kaliber";if(!kal.has(cal))kal.set(cal,new Map);const l=kal.get(cal);if(!l.has(navn))l.set(navn,{navn,fra:new Set,skudd:0});return l.get(navn)};
- for(const a of Ammo.alle()){const r=rad(a.cal,a.navn);r.id=a.id;if(a.lot)r.fra.add("Lot "+a.lot)}
+ for(const a of Ammo.alle()){const r=rad(a.cal,a.navn);if(a.fra==="ladelogg")r.fra.add("Ladelogg");else{r.id=a.id;if(a.lot)r.fra.add("Lot "+a.lot)}}
  for(const p of les("kbS",{}).p||[])if(p.name&&!/^Patron \d+$/.test(p.name))rad(p.cal,p.name).fra.add("Kulebane");
- for(const e of lader){const navn=[e.nr&&"Lot "+e.nr,e.ku_prod,e.ku_type,e.ku_vekt,e.kr_ladn&&"· "+e.kr_ladn,e.kr_type].filter(Boolean).join(" ");if(navn)rad(e.ku_kal,navn).fra.add("Ladelogg")}
  for(const s of les("stS",[]))if(s.type==="okt"&&s.ammo){const r=rad(Vapen.finn(s.vapen)?.cal,s.ammo);r.skudd+=+s.skudd||0;r.fra.add("Skytelogg")}
  return [...kal].sort((a,b)=>a[0].localeCompare(b[0],"nb"))}
 function tegn(){
@@ -39,6 +35,6 @@ m.addEventListener("submit",e=>{e.preventDefault();const f=e.target.elements;Amm
 m.addEventListener("toggle",e=>{const c=e.target.dataset?.cal;if(c)e.target.open?aapne.add(c):aapne.delete(c)},true);
 Ammo.vedEndring(tegn);Vapen.vedEndring(tegn);
 Sky.start(Ammo.adapter);
-tegn();ladelogg().then(s=>{lader=s?.entries||[];tegn()});
+tegn();
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("../sw.js");
 </script></body></html>

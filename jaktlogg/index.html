@@ -54,6 +54,7 @@ label.sj,.sj{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;p
 <body>
 <main id="m"></main>
 <nav id="nav"><button data-v="logg">Logg</button><button data-v="ny">Ny tur</button><button data-v="stat">Statistikk</button><button data-v="mer">Mer</button></nav>
+<script src="../felles/vapen.js"></script><script src="../felles/ammo.js"></script>
 <script src="sjekkliste.js"></script>
 <script src="sok.js"></script>
 <script>
@@ -118,7 +119,7 @@ function kort(t){
  const rad=(n,v)=>v?`<dt>${n}</dt><dd>${h(v)}</dd>`:"";
  const merke=antFelt(t,"meg")?'<span class="felt">Skutt</span>':antFelt(t,"laget")?'<span class="svak">Skutt av laget</span>':antSett(t)?'<span class="svak">Vilt sett</span>':"";
  return `<details class="kort tur"><summary><b>${dato(t.dato)}</b> · ${h(t.type)} ${merke}<div class="svak">${h(t.terreng)}${t.post?", "+h(t.post):""}</div></summary>
- <dl>${rad("Tid",naar(t))}${rad("Vær",t.vaer)}${rad("Sett",t.sett||vilt(t.obs))}${rad("Skutt",t.skutt||vilt(t.felt))}${rad("Hund",t.hund)}${rad("Skuddsituasjon",t.skudd)}${rad("Våpen og ammunisjon",t.vaapen)}${rad("Merknader",t.merk)}</dl>${sokKort(t)}
+ <dl>${rad("Tid",naar(t))}${rad("Vær",t.vaer)}${rad("Sett",t.sett||vilt(t.obs))}${rad("Skutt",t.skutt||vilt(t.felt))}${rad("Hund",t.hund)}${rad("Skuddsituasjon",t.skudd)}${rad("Våpen og ammunisjon",t.vaapen)}${rad("Ammunisjon",t.ammo)}${rad("Merknader",t.merk)}</dl>${sokKort(t)}
  <div class="kn"><button data-red="${h(t.id)}">Rediger</button><button data-slett="${h(t.id)}">Slett</button></div></details>`;
 }
 const MND=["Januar","Februar","Mars","April","Mai","Juni","Juli","August","September","Oktober","November","Desember"];
@@ -184,7 +185,7 @@ function skjema(){
  ${ta("sett","Sett (beskrivelse)")}<div id="obsrader">${(t.obs.length?t.obs:[{}]).map(obsrad).join("")}</div><div class="kn"><button type="button" id="flereobs">Legg til sett art</button></div>
  ${ta("skutt","Skutt (beskrivelse)")}
  <div id="felt">${(t.felt.length?t.felt:[{}]).map(feltrad).join("")}</div><div class="kn"><button type="button" id="flere">Legg til skutt art</button></div>
- ${ta("skudd","Skuddsituasjon")}${sokSkjema(t)}${inp("vaapen","Våpen og ammunisjon","text",1)}${ta("merk","Merknader")}
+ ${ta("skudd","Skuddsituasjon")}${ammoValg(t)}${sokSkjema(t)}${inp("vaapen","Våpen og ammunisjon","text",1)}${ta("merk","Merknader")}
  <p class="felt" id="varsel" role="alert"></p><div class="kn"><button class="prim">Lagre</button><button type="button" id="avbryt">Avbryt</button></div></form>`;
 }
 function lesSkjema(form){
@@ -196,8 +197,13 @@ function lesSkjema(form){
  t.obs=les("o").map(({i,...x})=>x);
  t.felt=les("f").map(({i,...x})=>({...x,av:a("fav")[i],vekt:a("fvekt")[i]?+a("fvekt")[i]:null,kl:a("fkl")[i]}));
  const sok=sokRens(utkast.sok);if(sok.length)t.sok=sok;
+ const ammo=document.getElementById("ammovalg")?.value;if(ammo)t.ammo=ammo;
  return t;
 }
+
+/* navnet lagres på turen, så det står selv om ammunisjonen senere tas ut av våpenskapet */
+function ammoValg(t){const navn=[...new Set([...Ammo.alle().map(a=>a.navn),t.ammo].filter(Boolean))];
+ return navn.length?`<label for="ammovalg">Ammunisjon</label><select id="ammovalg"><option value="">Ikke angitt</option>${navn.map(n=>`<option${n===t.ammo?" selected":""}>${h(n)}</option>`).join("")}</select>`:""}
 
 const vindord=v=>v<1.6?"vindstille":v<3.4?"svak vind":v<8?"noe vind":v<13.9?"frisk vind":"sterk vind";
 const retning=g=>["N","NØ","Ø","SØ","S","SV","V","NV"][Math.round(g/45)%8];
@@ -281,7 +287,7 @@ async function lagreFil(navn,tekst,type){
 function csv(){
  const k=[["Dato","dato"],["Morgen/kveld","tid"],["Fra","fra"],["Til","til"],["Type jakt","type"],["Hund","hund"],["Terreng","terreng"],["Post","post"],["Vær","vaer"],["Sett","sett"],["Skutt","skutt"],["Skuddsituasjon","skudd"],["Våpen og ammunisjon","vaapen"],["Merknader","merk"]].map(([n,x])=>[n,t=>t[x]]);
  const sum=(t,av)=>t.felt.filter(f=>f.av===av).map(f=>artnavn(f)+" "+f.ant).join(", ");
- k.push(["Skuddplass og ettersøk",t=>sokRens(t.sok).map(sokTekst).join(" | ")],["Antall sett",t=>vilt(t.obs)],["Skutt av meg",t=>sum(t,"meg")],["Skutt av laget",t=>sum(t,"laget")],
+ k.push(["Ammunisjon",t=>t.ammo||""],["Skuddplass og ettersøk",t=>sokRens(t.sok).map(sokTekst).join(" | ")],["Antall sett",t=>vilt(t.obs)],["Skutt av meg",t=>sum(t,"meg")],["Skutt av laget",t=>sum(t,"laget")],
   ["Slaktevekt (kg)",t=>t.felt.filter(f=>f.vekt).map(f=>f.art+" "+String(f.vekt).replace(".",",")).join(", ")],["Skutt kl",t=>t.felt.map(f=>f.kl).filter(Boolean).join(", ")]);
  const c=v=>{let s=String(v??"");if(/^[=+@]/.test(s)||/^-\D/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  return "\ufeff"+[k.map(x=>c(x[0])).join(";"),...db.turer.map(t=>k.map(x=>c(x[1](t))).join(";"))].join("\r\n");
@@ -289,6 +295,7 @@ function csv(){
 function rens(t){
  const x={obs:[],felt:[],endret:+t.endret||0};for(const k of ["id","dato","tid","fra","til","type","hund","terreng","post","vaer","sett","skutt","skudd","vaapen","merk"])x[k]=String(t[k]??"");
  const sok=sokRens(t.sok);if(sok.length)x.sok=sok;
+ if(t.ammo)x.ammo=String(t.ammo);
  x.obs=(t.obs||[]).map(o=>({art:String(o.art),ant:+o.ant||0,kj:o.kj===undefined?undefined:String(o.kj)}));x.felt=(t.felt||[]).map(f=>({art:String(f.art),ant:+f.ant||0,av:f.av==="laget"?"laget":"meg",vekt:f.vekt?+f.vekt:null,kl:String(f.kl||""),kj:f.kj===undefined?undefined:String(f.kj)}));return oppgrader(x);
 }
 const innhold=t=>JSON.stringify({...rens(t),endret:0});
@@ -368,6 +375,7 @@ window.etterLagring=()=>Sky.endret();
 const lagreDb=()=>localStorage.setItem(NOKKEL,JSON.stringify(db));
 const tegnPaaNytt=()=>{if(visning==="liste"){if(!sjekkRediger)sjekkTegn()}else if(document.activeElement?.tagName!=="INPUT"&&(visning==="logg"||visning==="stat"))visning==="logg"?logg():stat()};
 /* bildene synkes for seg, og først når de er lest inn */
+Sky.ogsaa(Ammo.adapter);
 bildeKlar.then(ok=>{if(!ok)return;Sky.ogsaa({app:"jaktbilder",klar:()=>true,hent:()=>new Map(bilder),tid:b=>b.endret,
  slettede:()=>Object.entries(db.bildeSlettet||{}),
  async bruk(ny,slett){await bildeSkriv([...ny.values()].map(bildeRens).filter(Boolean),slett);tegnPaaNytt()}});Sky.synk()});
