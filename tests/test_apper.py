@@ -272,6 +272,10 @@ def test_pakkelisten_flyttes_fra_jaktlogg_og_verktoy_regner(v):
     v.aapne(g, "verktoy")
     g.fill("[aria-label=grain]", "100")
     assert g.input_value("[aria-label=gram]") == "6,48"
+    g.fill("[aria-label=yards]", "100")
+    assert g.input_value("[aria-label=meter]") == "91,44"
+    g.fill("[aria-label='ft·lb']", "2000")
+    assert g.input_value("[aria-label=joule]") == "2711,636"
     g.fill("#g", "29,1")
     g.fill("#d", "100")
     assert g.locator("#moa").text_content() == "1 MOA"
