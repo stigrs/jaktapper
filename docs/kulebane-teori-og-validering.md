@@ -4,7 +4,7 @@
 
 ## Sammendrag
 
-Kulebane samsvarer godt med produsentenes egne beregninger på jakthold. I fire ammunisjonskataloger, regnet med oppgitt BC og uten korreksjon, er medianavviket i fall høyst 0,3 cm ved 300 m.
+Kulebane samsvarer godt med produsentenes egne beregninger på jakthold. I fire ammunisjonskataloger og en sammenstilling av Norma-data, regnet med oppgitt BC og uten korreksjon, er medianavviket i fall høyst 0,3 cm ved 300 m.
 
 | Katalog | Ladninger | Medianavvik i fall |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ Kulebane samsvarer godt med produsentenes egne beregninger på jakthold. I fire 
 | Hornady (over 550 m/s) | 268 | 0,3 cm ved 300 m |
 | Federal | 154 | 0,1 cm ved 274 m |
 | Lapua | 65 | 0,3 cm ved 300 m |
+| Norma (sammenstilling) | 30 | 0,3 cm ved 300 m |
 
 Dette viser at beregningen er riktig, ikke hvor kulen faktisk treffer. Modellen er ikke validert mot egne skyteforsøk.
 
@@ -47,8 +48,9 @@ Alle ladningene er regnet med oppgitt G1 BC og v₀ og f = 1. Tabellen viser med
 | Hornady \[2\] | 0,09 / 0,15 | 0,27 / 0,58 | – |
 | Federal \[3\] | 0,07 / 0,19 (183 m) | 0,10 / 0,24 (274 m) | 0,23 / 0,93 (457 m) |
 | Lapua \[4\] | 0,1 / 0,9 | 0,3 / 0,9 | 1,7 / 6,7 (600 m) |
+| Norma \[18\] | 0,08 / 0,14 | 0,30 / 0,43 | – |
 
-Medianavviket i hastighet er ca. 3 m/s ved 300 m for Barnes og Hornady, og 0,8 m/s ved 457 m for Federal. Forutsetninger og enkeltavvik står i vedlegg B.
+Medianavviket i hastighet er ca. 3 m/s ved 300 m for Barnes og Hornady, 0,8 m/s ved 457 m for Federal og 1,6 m/s ved 100 m for Norma. Forutsetninger og enkeltavvik står i vedlegg B.
 
 **Trolige feil i katalogene**
 
@@ -220,6 +222,8 @@ Anslagsenergien er E = ½mu². Antall klikk er avviket delt på klikkverdien ved
 
 **Lapua:** 65 riflepatroner, sikte 40 mm, innskutt 100 m, standardatmosfære forutsatt. Vindavdriften er 3–4 % større i Kulebane. For .22 LR (G1 0,172, innskutt 50 m) avviker fallet under 0,5 cm ved 100 og 200 m, og inntil 1,4 cm for pistolpatroner.
 
+**Norma:** 30 riflepatroner, sikte 40 mm, ICAO-atmosfære, innskutt 100 m og 150 m. Kilden er en sammenstilling av Normas spesifikasjoner, ikke en original katalog. Største avvik i fall ved 300 m er 1,1 cm. Median hastighetsavvik ved 100 m er 1,6 m/s, høyst 10 m/s. For .30 Oryx 200 gr har biblioteket G1 0,338, mens sammenstillingen oppgir 0,390 for .300 Win Mag-patronen; det er ikke avklart.
+
 ### Lapua TRX 120 gr mot Lapua-appen
 
 Betingelser: 6,5×55, G7 0,212, v₀ 843 m/s, sikte 48 mm, stigning 8,7″, innskutt 100 m ved 12 °C, 1012 hPa, 85 %. Skuddforhold −2 °C, 968 hPa, 95 % \[13\]. Vind: 4 m/s fra kl. 3, regnet som innskutt i samme vind.
@@ -321,5 +325,6 @@ For TTSX 130 gr mot TrueData stemte også vindavdriften: 25,5 mot 26,3 cm ved 30
 15. [Kulelengde for Hornady CX 150 gr](https://xxlreloading.com/bullets/.308-%7C-150gr-hornady-cx), XXL Reloading.
 16. Hornady 4DOF-appen. Skjermbilder innhentet av forfatteren.
 17. [Hornady 6mm 109 gr ELD-M, produktdata (G7 og lengde)](https://www.gaprecision.net/hornady-6mm-109-gr-eld-m-bullets.html), GA Precision.
+18. *Norma Ammunisjon – kulebane- og ballistikktabell*, sammenstilling av Normas spesifikasjoner (PDF). Innhentet av forfatteren.
 
 Bøkene \[8\] og \[9\] er ikke lest i forbindelse med denne rapporten. Formlene for spinndrift og hopp er gjengitt slik de står i koden, og samsvarer med [uavhengige implementasjoner](https://docs.rs/crate/ballistics-engine/0.31.0/source/src/aerodynamic_jump.rs) som viser til Litz.
