@@ -1,0 +1,200 @@
+# Kulebane – teoretisk grunnlag og validering
+
+2\. jan. 2027
+
+## Sammendrag
+
+Kulebane er en punktmassemodell for flatbanekyting med G1- og G7-motstandskurver. Den numeriske løsningen avviker under 1 cm i fall og 0,1 m/s i hastighet fra en uavhengig referanseløsning ut til 600 m.
+
+Mot Lapua-appen er avviket i fall høyst 0,5 cm ut til 600 m for Lapua TRX 120 gr, med BC-korreksjon 0,96. For Lapua Mega 150 gr, uten korreksjon, er avviket under 1 cm ut til 400 m.
+
+Valideringen gjelder samsvar med produsentenes beregninger. Modellen er ikke validert mot egne skyteforsøk.
+
+## Teoretisk grunnlag
+
+Kulen behandles som en punktmasse påvirket av luftmotstand og tyngdekraft \[1\]. x måles langs utgangsretningen, y vinkelrett på den, u = dx/dt er farten langs x, og φ er skuddvinkelen.
+
+### Luftmotstand og ballistisk koeffisient
+
+Luftmotstanden hentes fra en standardkurve C\_D(M) for G1 eller G7 \[2, 3\], skalert med ballistisk koeffisient BC og korreksjonsfaktoren f:
+
+```math
+k=\frac{\pi\,\rho}{8\cdot 703{,}07\cdot f\cdot BC}
+```
+
+Tallet 703,07 regner BC om fra lb/in² til kg/m². Faktoren f er 1 når produsentens BC brukes uendret.
+
+### Bevegelsesligninger
+
+Med avstanden som uavhengig variabel og motvindkomponent w\_h:
+
+```math
+\frac{du}{dx}=-k\,C_D(M)\,\frac{(u+w_h)^2}{u}-\frac{g\sin\varphi}{u},\qquad M=\frac{|u+w_h|}{c}
+```
+
+```math
+\frac{dt}{dx}=\frac{1}{u},\qquad \frac{d^2y}{dx^2}=-\frac{g\cos\varphi}{u^2}
+```
+
+Startverdiene er u(0) = v₀, y(0) = −h (siktehøyden) og y′(0) = 0, og g = 9,81 m/s². Dette er en flatbanetilnærming \[1\]: u brukes i stedet for total fart.
+
+### Atmosfære
+
+Damptrykket e beregnes fra relativ fuktighet r (0–1) med Magnus-formelen \[6\]. Temperaturen T er i °C, T\_K i kelvin og trykket p i Pa.
+
+```math
+e=r\cdot 611{,}2\,\exp\!\left(\frac{17{,}62\,T}{243{,}5+T}\right)
+```
+
+```math
+\rho=\frac{p-e}{R_d\,T_K}+\frac{e}{R_v\,T_K},\qquad c=\sqrt{\frac{\gamma R_d T_K}{1-0{,}378\,e/p}}
+```
+
+Her er R\_d = 287,05 og R\_v = 461,5 J/(kg·K), og γ = 1,4. Koden bruker 243,5 i nevneren der WMOs variant har 243,12 \[6\]; forskjellen er uten praktisk betydning.
+
+## Numerisk løsning og korreksjoner
+
+Ligningene løses med midtpunktmetoden (andre orden) i steg på Δx = 1 m, opp til 1000 m. F(u) er høyresiden i ligningen for du/dx.
+
+```math
+u_{i+1/2}=u_i+\tfrac{\Delta x}{2}F(u_i),\qquad u_{i+1}=u_i+\Delta x\,F(u_{i+1/2})
+```
+
+C\_D interpoleres lineært mellom tabellpunktene.
+
+### Innskyting
+
+Sikteinnstillingen finnes under forholdene ved innskyting (temperatur, trykk, fukt) uten vind. Med innskytingsavstand z og liten vinkel:
+
+```math
+\theta=-\frac{y_0(z)}{z},\qquad y_{\text{sikt}}(x)=y(x)+\theta x
+```
+
+Et målt treffpunktavvik ved z legges til lineært med x/z. Utgangshastigheten er den samme ved innskyting og skudd.
+
+### Vindavdrift
+
+Vind W fra klokkeretning med vinkel α gir w\_h = W cos α og w\_c = −W sin α. Positiv avdrift er mot høyre. Sidevinden følger etterslepsregelen \[1\]:
+
+```math
+d_w(x)=w_c\left(t(x)-\frac{x+w_h\,t(x)}{v_0+w_h}\right)
+```
+
+### Stabilitet og spinndrift
+
+Gyroskopisk stabilitet S\_g estimeres med Millers formel \[4\], med masse m i grain, diameter d i tommer, stigning τ og lengde ℓ i kalibre og v₀ i fot/s:
+
+```math
+S_g=\frac{30\,m}{\tau^2 d^3\,\ell\,(1+\ell^2)}\left(\frac{v_0}{2800}\right)^{1/3}\frac{1{,}225}{\rho}
+```
+
+Spinndriften følger Litz’ tilnærming \[2\], i cm med flytid t i sekunder:
+
+```math
+d_s(t)=\pm 2{,}54\cdot 1{,}25\,(S_g+1{,}2)\,t^{1{,}83}
+```
+
+Spinndriften ved z trekkes fra, siden innskytingen allerede har fjernet den. Uten oppgitt kulelengde beregnes den ikke.
+
+### Aerodynamisk hopp
+
+Som valg (av som standard) beregnes det vertikale utslaget fra sidevind \[2\], i MOA per mph sidevind:
+
+```math
+J=0{,}01\,S_g-0{,}0024\,\ell+0{,}032
+```
+
+Med høyrestigning gir vind fra høyre høyere treffpunkt.
+
+### Avledede størrelser
+
+Anslagsenergien er E = ½mu². Antall klikk er avviket delt på klikkverdien ved avstanden. For et treffområde med diameter D settes utgangsvinkelen slik at banen aldri går høyere enn D/2 over siktelinjen:
+
+```math
+\theta_p=\min_{x>0}\frac{D/2-y(x)}{x}
+```
+
+## Validering
+
+Kulebane løser ligningene riktig og samsvarer godt med produsentappene på jaktholdene. For flere homogene kuler krever samsvaret en BC-korreksjon under 1.
+
+### Numerisk kontroll
+
+Løseren er sammenlignet med en uavhengig tredimensjonal Runge–Kutta-løsning (fjerde orden, tidssteg 20 µs) som bruker full relativ fart. Samme motstandstabeller er brukt. Tre BC-verdier (G1 og G7) er testet med 4 m/s sidevind og motvind, uten spinndrift.
+
+| Størrelse | Største avvik, 300 m | Største avvik, 600 m |
+| --- | --- | --- |
+| Fall | 0,02 cm | 0,53 cm |
+| Hastighet | 0,01 m/s | 0,06 m/s |
+| Sidevindavdrift | under 0,01 cm | under 0,01 cm |
+
+### Lapua TRX 120 gr mot Lapua-appen
+
+Betingelser: 6,5×55, G7 0,212, v₀ 843 m/s, sikte 48 mm, stigning 8,7″, innskutt 100 m ved 12 °C, 1012 hPa, 85 %. Skuddforhold −2 °C, 968 hPa, 95 % \[7\]. Vind: 4 m/s fra kl. 3, regnet som innskutt i samme vind.
+
+| Hold (m) | Fall app / f = 1 / f = 0,96 (cm) | Hastighet app / f = 1 / f = 0,96 (m/s) | Vind app / f = 1 / f = 0,96 (cm) |
+| --- | --- | --- | --- |
+| 200 | 11,8 / 11,8 / 11,9 | 699 / 702 / 697 | 4,7 / 4,4 / 4,6 |
+| 300 | 43,8 / 43,5 / 44,1 | 630 / 638 / 630 | 14,9 / 13,9 / 14,6 |
+| 400 | 100,6 / 99,4 / 101,1 | 565 / 576 / 566 | 31,6 / 29,2 / 30,8 |
+| 500 | 188,4 / 185,0 / 188,8 | 505 / 518 / 506 | 55,7 / 51,1 / 54,1 |
+| 600 | 314,7 / 307,4 / 315,1 | 450 / 463 / 449 | 88,4 / 80,9 / 85,8 |
+
+### Lapua Mega 150 gr mot Lapua-appen
+
+Betingelser: .308 Win, G1 0,330, v₀ 850 m/s, sikte 46,75 mm, stigning 11″, innskutt 100 m ved 14 °C, 998 hPa, 63 %, samme skuddforhold og vind \[7\]. f = 1.
+
+| Hold (m) | Fall app / Kulebane (cm) | Hastighet app / Kulebane (m/s) | Vind app / Kulebane (cm) |
+| --- | --- | --- | --- |
+| 200 | 12,5 / 12,5 | 671 / 672 | 6,0 / 6,2 |
+| 300 | 47,0 / 46,9 | 588 / 592 | 19,2 / 19,8 |
+| 400 | 110,2 / 109,5 | 509 / 517 | 41,5 / 42,3 |
+| 500 | 211,6 / 209,0 | 434 / 451 | 75,0 / 75,3 |
+| 600 | 365,8 / 357,1 | 367 / 393 | 123,0 / 120,7 |
+
+Over 400 m avviker hastigheten økende. Trolig beskriver G1-kurven denne kuleformen dårlig ved lav fart.
+
+### Korreksjonsfaktorer
+
+| Kule | f i biblioteket | Grunnlag |
+| --- | --- | --- |
+| Lapua TRX 120 gr (6,5) | 0,96 | Lapua-appen |
+| Lapua TRX 150 gr (.30) | 0,93 | Lapua-appen: fall 600 m 349 mot 347 cm |
+| Barnes TTSX BT 130 gr (.30) | 0,90 | TrueData \[8\]: ca. 2 cm og 3 m/s ved 200–600 m |
+| Lapua Mega 150 gr (.30) | 1 | Lapua-appen |
+
+For TTSX 130 gr stemte også vindavdriften: 25,5 mot 26,3 cm ved 300 m og 125 mot 127 cm ved 600 m.
+
+### Datablad
+
+Databladene for Scenar 123 gr, Mega 150 gr, TRX 120 gr, FMJ 123 gr og nettsidetabellen for TTSX 130 gr \[9\] stemte i hovedsak med f = 1. Vinden for Scenar 123 gr var 4–6 % høyere enn Lapuas. Datablad for TRX 150 og 165 gr viste hastigheter som tilsvarer lavere BC enn oppgitt.
+
+Appene og databladene er ikke alltid enige: TRX 120 gr stemmer med f = 1 mot databladet, men trenger 0,96 mot appen.
+
+## Begrensninger og videre arbeid
+
+Den største usikkerheten er inndata (BC, v₀ og vind), ikke den numeriske løsningen.
+
+- **Ikke uavhengig validering av f:** faktorene er tilpasset de samme app-tabellene de sammenlignes med.
+- **Sammenligning med beregninger:** produsentenes apper er modeller. Grunnlaget deres er ikke kontrollert her.
+- **Spinndrift:** Kulebane ga ca. 2 cm mer enn Lapua-appen ved 600 m for begge TRX-kulene.
+- **Kuler med plastspiss:** Millers opprinnelige formel kan undervurdere S\_g \[5\].
+- **Ikke modellert:** Coriolis-effekt, kruttemperaturens virkning på v₀, og vind som varierer langs banen.
+- **Motstandstabellene:** verdiene i koden er ikke kontrollert mot originalkilden i dette arbeidet.
+- **Referanseatmosfære:** noen produsenter oppgir BC mot en annen standardatmosfære enn ICAO. Kulebane justerer ikke for dette.
+
+Neste steg er skyting: mål v₀ med kronograf og treffpunkt ved lengste aktuelle hold. Det gir en uavhengig test av både modell og korreksjonsfaktorer.
+
+## Referanser
+
+1. McCoy, R. L. *Modern Exterior Ballistics*, 2. utg. Schiffer, ISBN 978-0-7643-3825-0. [Forlagets side](https://schifferbooks.com/products/modern-ext-ballistics-2)
+2. Litz, B. *Applied Ballistics for Long Range Shooting*, 3. utg. Applied Ballistics, 2015. [Omtale](https://kestrelballistics.com/applied-ballistics-long-range-shooting-3rd-edition-by-bryan-litz)
+3. Litz, B. [Aerodynamic Drag Modeling for Ballistics](https://appliedballisticsllc.com/wp-content/uploads/2021/06/ABDOC130_CDM-2021-Copyright.pdf). Applied Ballistics, 2021.
+4. Miller, D. [A New Rule for Estimating Rifling Twist](https://danwessonforum.com/wp-content/forum-resources/forum-file-uploads/rwsem/2015/09/miller_stability_1.pdf). *Precision Shooting*, mars 2005, s. 43–48.
+5. Courtney, M. og Miller, D. [A Stability Formula for Plastic-Tipped Bullets, del 1](https://arxiv.org/pdf/1410.5340). 2012.
+6. Vömel, H. [Saturation vapor pressure formulations](https://cires1.colorado.edu/~voemel/vp.html) (gjengir WMO-veiledning nr. 8).
+7. Lapua Ballistics-appen og Lapuas datablad. Skjermbilder og PDF-er innhentet av forfatteren.
+8. Barnes TrueData-appen. Skjermbilder innhentet av forfatteren.
+9. Barnes’ nettside, balistikktabell for VOR-TX .308 Win 130 gr. Skjermbilder innhentet av forfatteren.
+
+Bøkene \[1\] og \[2\] er ikke lest i forbindelse med denne rapporten. Formlene for spinndrift og hopp er gjengitt slik de står i koden, og samsvarer med [uavhengige implementasjoner](https://docs.rs/crate/ballistics-engine/0.31.0/source/src/aerodynamic_jump.rs) som viser til Litz.
