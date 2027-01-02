@@ -197,16 +197,13 @@ function grupper(){const m=new Map;
 const gruppe=(g,alle,innhold)=>{const k=tab+'|'+g.k;return `<details class="gr" data-gr="${esc(k)}"${apne.has(k)||alle===1?' open':''}><summary><span><b>${esc(g.kule)}</b><small class="mu">${esc(g.vaapen)}</small></span><small class="mu">${g.l.length}</small></summary>${innhold}</details>`};
 const ladning=e=>e.kr_ladn?e.kr_ladn+' '+(e.kr_ladn_u||'grs'):'–';
 
-const merApne=new Set();
-const meny=(id,navn,innhold)=>`<details class="meny" data-meny="${id}"${merApne.has(id)?' open':''}><summary>${navn}</summary><div>${innhold}</div></details>`;
-document.addEventListener('toggle',e=>{const id=e.target.dataset?.meny;if(id)e.target.open?merApne.add(id):merApne.delete(id)},true);
 const V={
 notat(){
  if(cur)return form();
  const G=grupper();
  return `<select id="flt">${opts([['','Vis alle notater'],...S.profiles.map(p=>[p.id,p.name])],filter)}</select>
  <button class="btn" data-a="new">＋ Legg til ny notatoppføring</button>`+(G.map(g=>gruppe(g,G.length,g.l.sort((a,b)=>b.date.localeCompare(a.date)).map(e=>{const k=e.info||'ku_type',vis=!['ku_type','kr_type','kr_ladn'].includes(k)&&e[k];
- return `<div class="card" data-a="edit" data-id="${e.id}"><b>${e.nr?'Lot '+esc(e.nr)+' · ':''}${esc(ladning(e))} ${esc(full(e,'kr'))}</b>${e.skap?'<small class="mu" style="display:block">I våpenskapet</small>':''}<div>${nd(e.date)} <span style="color:var(--acc)">${'★'.repeat(e.stars||0)}</span></div>${vis?`<div><span class="mu">${INFO[k]}:</span> ${esc(e[k])}</div>`:''}</div>`}).join(''))).join('')||'<p class="mu">Ingen oppføringer ennå.</p>')},
+ return `<div class="card" data-a="edit" data-id="${e.id}"><b>${e.nr?'Lot '+esc(e.nr)+' · ':''}${esc(ladning(e))} ${esc(full(e,'kr'))}</b>${e.skap?'<small class="mu" style="display:block">I våpenskapet</small>':''}<div>${nd(e.date)} <span style="color:var(--acc)">${'★'.repeat(e.stars||0)}</span></div>${vis?`<div><span class="mu">${INFO[k]}:</span> ${esc(e[k])}</div>`:''}</div>`}).join(''))).join('')||'<p class="mu">Ingen oppføringer ennå.</p>')+'<button class="btn alt" data-a="csv">Eksporter CSV</button>'},
 tabeller(){
  const G=grupper();
  const rad=e=>(e.res&&e.res.length?e.res:[{}]).map(r=>{const s=stats(r),v=s.avg!=null?fmt(s.avg):e.pa_v0||'–',hm=s.avg!=null&&num(r.havst)?'på '+esc(r.havst)+' m':'';
@@ -223,9 +220,8 @@ tips(){return `<h2>Sikkerhet ved lading</h2><ul>
 <li>Kontrollvei ladninger og se ned i alle hylser før kulesetting.</li></ul>`},
 kalk(){if(Krutt.redigerer())return Krutt.html();return `${Krutt.html()}<h2>Omregning</h2>${[['grs','g',.06479891],['fps','m/s',.3048],['in','mm',25.4]].map(([a,b,f])=>`<div class="line"><input inputmode="decimal" data-c="${f}" placeholder="${a}"><input inputmode="decimal" data-c="${1/f}" placeholder="${b}"></div>`).join('')}
  <h2>Gruppe → MOA</h2><div class="line"><input id="g" inputmode="decimal" placeholder="Gruppe (mm)"><input id="d" inputmode="decimal" placeholder="Avstand (m)"></div><p id="moa">– MOA</p>`},
-oppsett(){return `${meny('vaapen','Våpen',`${S.profiles.map(p=>`<div class="line"><span>${esc(p.name)}<br><small class="mu">${esc(p.cal)}</small></span><button class="btn alt" style="width:auto" data-a="pedit" data-id="${p.id}">Endre</button><button class="btn alt" style="width:auto" data-a="pdel" data-id="${p.id}">Slett</button></div>`).join('')}
- <button class="btn alt" data-a="padd">＋ Nytt våpen</button>`)}
- ${meny('kopi','Eksport',`<button class="btn" data-a="csv">Eksporter CSV</button>`)}`}};
+oppsett(){return `<h2>Våpen</h2>${S.profiles.map(p=>`<div class="line"><span>${esc(p.name)}<br><small class="mu">${esc(p.cal)}</small></span><button class="btn alt" style="width:auto" data-a="pedit" data-id="${p.id}">Endre</button><button class="btn alt" style="width:auto" data-a="pdel" data-id="${p.id}">Slett</button></div>`).join('')}
+ <button class="btn alt" data-a="padd">＋ Nytt våpen</button>`}};
 
 function form(){
  return `<div class="line"><span>Vis avanserte innstillinger</span><input type="checkbox" id="adv"${S.adv?' checked':''}></div>
@@ -257,7 +253,7 @@ function render(){
  document.body.classList.toggle('showadv',S.adv);
  $('#h').innerHTML=`<img src="${ICON}" alt="">`+(cur&&tab==='notat'?'Notatoppføring':'Ladelogg');
  $('#m').innerHTML=V[tab]();
- $('#n').innerHTML=[['notat','Notat'],['tabeller','Tabeller'],['tips','Tips'],['kalk','Kalkulator'],['oppsett','Innstillinger']].map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}
+ $('#n').innerHTML=[['notat','Notat'],['tabeller','Tabeller'],['tips','Tips'],['kalk','Kalkulator'],['oppsett','Våpen']].map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}
 const go=()=>{render();scrollTo(0,0)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const leave=()=>!dirty||confirm('Forkaste ulagrede endringer?');
