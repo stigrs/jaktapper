@@ -108,14 +108,12 @@ const V={
  vapen(){const MAL=[["cal","Kaliber"],["lop","Løpslengde","mm"],["tw","Stigning","tommer"],["dir","Dreieretning"],["demper","Lyddemper"],["sikte","Kikkertsikte"],["sh","Siktehøyde","cm"],["click","Klikk","cm per 100 m"],["kammer","Maks patronlengde i kammer","mm"],["magasin","Maks patronlengde i magasin","mm"],["headspace","Headspace","mm"]];
   return `${vapenliste().map(w=>{const kjent=Vapen.finn(w.id);return `<h2>${esc(merkelapp(w))}</h2><div class="card fast">${MAL.filter(([k])=>w[k]!=null&&w[k]!=="").map(([k,l,e])=>`<div class="topp"><span class="mu">${l}</span><span>${esc(["cal","demper","sikte","dir"].includes(k)?w[k]:String(w[k]).replace(".",","))}${e?" "+e:""}</span></div>`).join("")}<div class="topp"><span class="mu">Skudd totalt</span><b>${totalt(w.id)}</b></div></div>
   ${!kjent?"":w.slettet?`<button class="btn" data-a="angre" data-id="${w.id}">Gjenopprett våpenet</button>`:`<button class="btn" data-a="vapen" data-id="${w.id}">Endre våpenkort</button>`}<label>Skudd før loggen startet<input data-start="${esc(w.id)}" inputmode="numeric" value="${startskudd(w.id)||""}" placeholder="0"></label>${kjent&&!w.slettet?`<button class="btn" data-a="slettv" data-id="${w.id}">Slett våpenet</button>`:""}`}).join("")}<button class="btn pri" data-a="nyttv">＋ Nytt våpen</button>`},
- oppsett(){return `${meny("sky","Skylagring",'<div id="skyboks"></div>')}
- ${meny("kopi","Eksport",`<button class="btn" data-a="csv">Eksporter til Excel (CSV)</button>`)}`}
+ oppsett(){return ` ${meny("kopi","Eksport",`<button class="btn" data-a="csv">Eksporter til Excel (CSV)</button>`)}`}
 };
 function tegn(){
  if(lesefeil){$("#m").innerHTML='<div class="card"><b>Kunne ikke lese loggen.</b><p>Ingenting blir lagret eller synkronisert, så dataene blir ikke overskrevet.</p></div>';return}
  $("#m").innerHTML=red?skjema():V[tab]();
  for(const b of $("#nav").children)b.setAttribute("aria-current",b.dataset.tab===tab?"page":"false");
- if(!red&&tab==="oppsett")Sky.tegn($("#skyboks"));
 }
 const forkast=()=>!endretSkjema||confirm("Forkaste endringene?");
 const apneSkjema=p=>{red=p;endretSkjema=false;tegn();scrollTo(0,0)};

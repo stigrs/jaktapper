@@ -225,7 +225,6 @@ kalk(){if(Krutt.redigerer())return Krutt.html();return `${Krutt.html()}<h2>Omreg
  <h2>Gruppe → MOA</h2><div class="line"><input id="g" inputmode="decimal" placeholder="Gruppe (mm)"><input id="d" inputmode="decimal" placeholder="Avstand (m)"></div><p id="moa">– MOA</p>`},
 oppsett(){return `${meny('vaapen','Våpen',`${S.profiles.map(p=>`<div class="line"><span>${esc(p.name)}<br><small class="mu">${esc(p.cal)}</small></span><button class="btn alt" style="width:auto" data-a="pedit" data-id="${p.id}">Endre</button><button class="btn alt" style="width:auto" data-a="pdel" data-id="${p.id}">Slett</button></div>`).join('')}
  <button class="btn alt" data-a="padd">＋ Nytt våpen</button>`)}
- ${meny('sky','Skylagring','<div id="skyboks"></div>')}
  ${meny('kopi','Eksport',`<button class="btn" data-a="csv">Eksporter CSV</button>`)}`}};
 
 function form(){
@@ -258,7 +257,6 @@ function render(){
  document.body.classList.toggle('showadv',S.adv);
  $('#h').innerHTML=`<img src="${ICON}" alt="">`+(cur&&tab==='notat'?'Notatoppføring':'Ladelogg');
  $('#m').innerHTML=V[tab]();
- if(tab==='oppsett')Sky.tegn($('#skyboks'));
  $('#n').innerHTML=[['notat','Notat'],['tabeller','Tabeller'],['tips','Tips'],['kalk','Kalkulator'],['oppsett','Innstillinger']].map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}
 const go=()=>{render();scrollTo(0,0)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);

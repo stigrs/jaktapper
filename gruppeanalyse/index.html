@@ -103,7 +103,7 @@ h2{font-size:16px;margin:0 0 8px}#hstat{color:var(--mut);margin:0}#hstat:empty{d
 <p id="msg" role="status"></p>
 </section>
 </main>
-<section id="saved" hidden><div id="skyboks"></div><div class="card"><h2>Lagrede resultater</h2><p id="hstat">Kobler til lagring …</p><div id="hist"></div></div></section>
+<section id="saved" hidden><div class="card"><h2>Lagrede resultater</h2><p id="hstat">Kobler til lagring …</p><div id="hist"></div></div></section>
 <style>
 [hidden]{display:none!important}body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 #saved{max-width:760px;margin:auto;padding:10px}
@@ -267,7 +267,7 @@ const refresh=async()=>{const a=await tx('readonly',o=>o.getAll());all=a;lest=tr
 (async()=>{try{await refresh();col={doc:id=>({set:async v=>{await tx('readwrite',o=>o.put({...v,id}));await refresh();Sky.endret()},delete:async()=>{Sky.slettet([id]);await tx('readwrite',o=>o.delete(id));await refresh();Sky.endret()}})};
 store_={upload:b=>new Promise((ok,no)=>{const f=new FileReader;f.onload=()=>ok({id:f.result});f.onerror=no;f.readAsDataURL(b)}),delete:async()=>{}};navigator.storage?.persist?.();
 Sky.start({app:'gruppeanalyse',klar:()=>lest,hent:()=>new Map(all.map(r=>[r.id,r])),
- async bruk(ny,slett){for(const[,v]of ny)if(valid(v))await tx('readwrite',o=>o.put(v));for(const id of slett)await tx('readwrite',o=>o.delete(id));await refresh()}});Sky.tegn($('skyboks'))}catch(e){hs('Lagring er ikke tilgjengelig i denne nettleseren.')}})();
+ async bruk(ny,slett){for(const[,v]of ny)if(valid(v))await tx('readwrite',o=>o.put(v));for(const id of slett)await tx('readwrite',o=>o.delete(id));await refresh()}});}catch(e){hs('Lagring er ikke tilgjengelig i denne nettleseren.')}})();
 const N=['t','dist','n','g','moa','w','h','mr','mx','my'];
 const valid=r=>r&&typeof r.id==='string'&&typeof r.name==='string'&&N.every(k=>Number.isFinite(r[k]))&&(r.img===null||(typeof r.img==='string'&&r.img.startsWith('data:image/')));
 $('store').onclick=async()=>{const r=analyse(),say=t=>$('msg').textContent=t;if(!r||!r.n){say('Fullfør analysen (skala, sikte og treff) før du lagrer.');return}if(!col){say('Lagring er ikke tilgjengelig akkurat nå.');return}

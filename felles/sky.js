@@ -65,7 +65,11 @@ async function lagreVerdi(t,k,id,x,v,gammel,a){
 }
 
 const opptatt=()=>/^(TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||(document.activeElement?.tagName==="INPUT"&&!/^(button|submit|checkbox|file)$/.test(document.activeElement.type));
-function sett(s){status=s;const e=boks&&boks.querySelector("[data-status]");if(e)e.textContent=s}
+function sett(s){status=s;const e=boks&&boks.querySelector("[data-status]");if(e)e.textContent=s;if(!boks)varsle(s)}
+/* appene har ingen skyboks: feil vises øverst, med lenke til siden der man logger inn */
+function varsle(s){let v=document.getElementById("skyvarsel");
+ if(/^Ikke synkronisert/.test(s)){if(!v){v=document.createElement("a");v.id="skyvarsel";v.href="../sikkerhet/";v.setAttribute("role","status");v.style.cssText="display:block;margin:8px 0;padding:10px 12px;border:1px solid var(--acc);border-radius:8px;color:var(--acc);font:600 14px -apple-system,system-ui,sans-serif;text-decoration:none";document.body.prepend(v)}v.textContent="⚠ "+s+" ›"}
+ else if(/^Synkronisert/.test(s))v?.remove()}
 
 async function synk(){
  const k=konto();if(!k||!a||!a.klar())return;

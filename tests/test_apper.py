@@ -474,6 +474,21 @@ def test_eldre_sikkerhetskopier_hentes_paa_fellessiden(v):
         assert g.locator("input[type=file][accept*=json]").count() == 0, app
 
 
+def test_skyboksen_finnes_bare_paa_fellessiden(v):
+    g = v.enhet()
+    for app in ["jaktlogg", "kulebane", "ladelogg", "skytelogg", "gruppeanalyse", "vapenskap"]:
+        v.aapne(g, app)
+        assert g.locator("#skyboks, .sky").count() == 0, app
+        assert g.locator("#skyvarsel").count() == 0, app
+    # utløpt innlogging skal synes i appen
+    g.route("**/securetoken.googleapis.com/**", lambda r: r.fulfill(status=400, body="{}", headers={"Access-Control-Allow-Origin": "*"}))
+    v.aapne(g, "skytelogg")
+    assert "Ikke synkronisert" in g.locator("#skyvarsel").text_content()
+    g.click("#skyvarsel")
+    g.wait_for_timeout(800)
+    assert g.locator(".sky").count() == 1
+
+
 if __name__ == "__main__":
     server, url = start_server()
     brutt = 0

@@ -81,7 +81,6 @@ input.num,select,select.prof,input.prof,#n_l{min-height:44px;box-sizing:border-b
 <select id="sel_p" hidden></select>
 <div class="btns"><button type="button" id="v_r">Vis rifle ›</button><button type="button" id="v_p">Vis patron ›</button></div>
 </section>
-<div id="skyboks" class="t-u" style="order:12"></div>
 <section id="top" class="t-s" aria-label="Avstand">
 <label for="dn">Avstand (m)<input id="dn" class="num" type="text" inputmode="numeric" autocomplete="off" value="200"></label>
 <input id="d" type="range" aria-label="Avstand, glider" min="25" max="500" step="5" value="200">
@@ -508,7 +507,6 @@ Sky.start({app:"kulebane",klar:()=>true,
   for(const k of["r","p"]){if(!S[k].length)S[k]=[{id:uid(),name:WORD[k]+" 1",v:pick(KEYS[k]),t:{}}];if(!S[k].some(o=>o.id===S["a"+k]))S["a"+k]=S[k][0].id}
   kjent=nokler();try{localStorage.setItem("kbS",JSON.stringify(S))}catch(e){}load(true)}});
 kjent=nokler();
-Sky.tegn($("skyboks"));
 }
 </script>
 <script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>
