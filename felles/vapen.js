@@ -63,13 +63,13 @@ function dialog(w,ferdig){
  <label><span data-calnavn></span><select name="cal">${liste(type,w.cal)}</select></label><label hidden>Skriv kaliberet<input name="eget"></label>
  <label data-kombi>Haglekaliber<select name="cal2">${valg([...new Set([...HAGLE,...(w.cal2?[w.cal2]:[])])],w.cal2).replace('<option value="*">Annet …</option>','')}</select></label>
  <h3>Løp og utstyr</h3>${felt(w,"lop","Løpslengde (mm)",1)}<div data-rifle>${felt(w,"tw","Stigning (tommer)",1)}<label>Dreieretning<select name="dir"><option value="">Ikke angitt</option>${["Høyre","Venstre"].map(v=>`<option${v===w.dir?" selected":""}>${v}</option>`).join("")}</select></label></div>
- ${felt(w,"demper","Lyddemper")}${felt(w,"sikte","Sikte")}<div data-rifle>${felt(w,"sh","Siktehøyde (cm)",1)}${felt(w,"click","Klikk (cm per 100 m)",1)}
+ <div data-demper>${felt(w,"demper","Lyddemper")}</div>${felt(w,"sikte","Sikte")}<div data-rifle>${felt(w,"sh","Siktehøyde (cm)",1)}${felt(w,"click","Klikk (cm per 100 m)",1)}
  <h3>Patronmål</h3>${felt(w,"kammer","Maks patronlengde i kammer (mm)",1)}${felt(w,"magasin","Maks patronlengde i magasin (mm)",1)}${felt(w,"headspace","Headspace (mm)",1)}</div>
  <button class="pri">Lagre</button><button type="button" data-avbryt>Avbryt</button></form>`;
  document.body.append(d);const f=d.querySelector("form"),e=f.elements;
  e.cal.onchange=()=>{e.eget.parentNode.hidden=e.cal.value!=="*"};
  const vistype=()=>{const t=e.type.value;d.querySelector("[data-calnavn]").textContent=t==="kombi"?"Riflekaliber":"Kaliber";
-  d.querySelector("[data-kombi]").hidden=t!=="kombi";d.querySelectorAll("[data-rifle]").forEach(x=>x.hidden=t==="hagle")};
+  d.querySelector("[data-kombi]").hidden=t!=="kombi";d.querySelectorAll("[data-rifle]").forEach(x=>x.hidden=t==="hagle");d.querySelector("[data-demper]").hidden=t!=="rifle"};
  /* kaliberlisten følger typen; et valg som ikke passer, nullstilles */
  e.type.onchange=()=>{const v=e.cal.value,passer=v&&v!=="*"&&hagle({cal:v})===(e.type.value==="hagle");e.cal.innerHTML=liste(e.type.value,passer?v:"");e.cal.onchange();vistype()};
  vistype();
@@ -78,6 +78,7 @@ function dialog(w,ferdig){
   for(const k of TEKST)if(e[k])x[k]=e[k].value.trim();
   if(x.cal==="*")x.cal=e.eget.value.trim();
   if(x.type!=="kombi")x.cal2="";
+  if(x.type!=="rifle")x.demper="";
   for(const k of TALL){const v=e[k].value.trim().replace(",",".");if(v&&!(+v>0))return alert("Siktehøyde, stigning og klikk må være tall over 0.");x[k]=v?+v:""}
   if(!x.navn)return;
   const id=w.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);

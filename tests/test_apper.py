@@ -497,6 +497,7 @@ def test_nytt_vaapen_skiller_paa_rifle_hagle_og_kombi(v):
         g.fill("dialog [name=navn]", navn)
         g.select_option("dialog [name=type]", type_)
         assert g.locator("dialog [name=tw]").is_visible() == (type_ != "hagle")
+        assert g.locator("dialog [name=demper]").is_visible() == (type_ == "rifle")
         assert g.locator("dialog [name=cal2]").is_visible() == (type_ == "kombi")
         g.select_option("dialog [name=cal]", cal)
         if cal2:
